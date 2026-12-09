@@ -21,6 +21,7 @@ import android.util.Log
 import app.tether.R
 import app.tether.TetherApp
 import app.tether.adb.Adb
+import app.tether.adb.HelperHealth
 import app.tether.telecom.TestConnectionService
 import app.tether.ui.MainActivity
 import org.json.JSONObject
@@ -146,11 +147,20 @@ class LinkService : Service() {
         }
     }
 
-    private var lastBattery = -1
+    private var lastBatteryPct = -1
+    private var lastBatteryPlugged: Boolean? = null
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
-            if (level != lastBattery) { lastBattery = level; Thread { app.hub.pushStatus() }.start() }
+            val scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+            if (level < 0) return
+            val pct = ((level * 100) / scale).coerceIn(0, 100)
+            val plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+            if (pct != lastBatteryPct || plugged != lastBatteryPlugged) {
+                lastBatteryPct = pct
+                lastBatteryPlugged = plugged
+                app.hub.onBatteryChanged(pct, plugged)
+            }
         }
     }
 
@@ -252,10 +262,18 @@ class LinkService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.i("Tether", "boot/update: ${intent.action}")
+        val app = context.applicationContext as? TetherApp
+        if (app != null && (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED)) {
+            HelperHealth.markBooted(app)
+        }
         try {
             LinkService.start(context)
         } catch (t: Throwable) {
             Log.w("Tether", "could not start link service", t)
+        }
+        if (app != null) {
+            runCatching { app.scheduled.arm() }
+            runCatching { app.hub.triggerDueScheduled() }
         }
     }
 }

@@ -1,0 +1,78 @@
+{
+  "t": "x.tether.telemetry",
+  "dir": "both",
+  "variants": {
+    "request": {},
+    "full": {
+      "seq": 1,
+      "ts": 1763800000000,
+      "sims": [
+        {
+          "sl": 0,
+          "sg": 4,
+          "cr": "همراه اول",
+          "nt": "5G",
+          "sv": "in"
+        },
+        {
+          "sl": 1,
+          "sg": 3,
+          "cr": "Irancell",
+          "nt": "LTE",
+          "sv": "in"
+        }
+      ],
+      "bat": 82,
+      "chg": true,
+      "hs": true,
+      "vpn": false,
+      "hlp": "alive",
+      "eco": false,
+      "ecoTh": 15
+    },
+    "reboot": {
+      "seq": 2,
+      "ts": 1763800010000,
+      "sims": [
+        {
+          "sl": 0,
+          "sg": 3,
+          "cr": "IR-MCI",
+          "nt": "LTE",
+          "sv": "in"
+        }
+      ],
+      "bat": 64,
+      "chg": false,
+      "hs": false,
+      "vpn": false,
+      "hlp": "dead_after_reboot",
+      "eco": false,
+      "ecoTh": 15,
+      "urg": true
+    },
+    "eco": {
+      "seq": 3,
+      "ts": 1763800020000,
+      "bat": 14,
+      "chg": false,
+      "hs": false,
+      "vpn": false,
+      "hlp": "alive",
+      "eco": true,
+      "ecoTh": 15,
+      "urg": true
+    },
+    "minimal": {
+      "seq": 4,
+      "ts": 1763800030000
+    },
+    "unknown": {
+      "seq": 5,
+      "ts": 1763800040000,
+      "bat": 50,
+      "hlp": "stopped",
+      "futureFlag": true
+    }
+  }
+}

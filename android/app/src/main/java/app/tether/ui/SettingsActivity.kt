@@ -11,6 +11,7 @@ import app.tether.audio.UplinkPreference.Method
 import app.tether.helper.CallAudio
 import app.tether.helper.LocalMutes
 import app.tether.helper.MicPath
+import app.tether.link.EmergencyBatterySaver
 import app.tether.link.Hub
 import app.tether.telecom.CallRegistry
 import app.tether.update.UpdateUi
@@ -29,6 +30,8 @@ class SettingsActivity : Screen() {
             end = toggle(app.prefs.getBoolean(Hub.PREF_CALL_SCREEN, true), getString(R.string.ui_call_screen)) { on ->
                 app.prefs.edit().putBoolean(Hub.PREF_CALL_SCREEN, on).apply()
             })
+
+        emergencyBatterySaver()
 
         // Updates from GitHub Releases (#19): only when asked, or once a day if turned on.
         val up = card()
@@ -53,6 +56,34 @@ class SettingsActivity : Screen() {
         }
 
         githubFooter()
+    }
+
+    private fun emergencyBatterySaver() {
+        val cfg = app.hub.ecoConfig()
+        val c = card()
+        header(c, getString(R.string.ui_eco_title))
+        row(c, R.drawable.ic_ui_battery_full, Tone.NEUTRAL, getString(R.string.ui_eco_enable),
+            getString(R.string.ui_eco_enable_sub),
+            end = toggle(cfg.enabled, getString(R.string.ui_eco_enable)) { on ->
+                app.hub.setEcoConfig(cfg.copy(enabled = on))
+                render()
+            })
+        if (!cfg.enabled) return
+        row(c, null, Tone.NEUTRAL, getString(R.string.ui_eco_threshold, cfg.clampedThreshold, cfg.restoreThreshold))
+        val rowViews = EmergencyBatterySaver.THRESHOLD_CHOICES.map { pct ->
+            val selected = pct == cfg.clampedThreshold
+            chip(if (selected) "✓ $pct%" else "$pct%") {
+                app.hub.setEcoConfig(cfg.copy(thresholdPct = pct))
+                render()
+            }
+        }
+        chips(c, *rowViews.toTypedArray())
+        row(c, null, Tone.NEUTRAL, getString(R.string.ui_eco_auto_restore),
+            getString(R.string.ui_eco_auto_restore_sub),
+            end = toggle(cfg.autoRestore, getString(R.string.ui_eco_auto_restore)) { on ->
+                app.hub.setEcoConfig(cfg.copy(autoRestore = on))
+                render()
+            })
     }
 
     private fun uplinkMethod() {

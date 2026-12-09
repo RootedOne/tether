@@ -7,7 +7,12 @@ import android.os.SystemClock
 import android.util.Log
 import app.tether.TetherApp
 import app.tether.adb.Adb
+import app.tether.adb.HelperHealth
 import app.tether.adb.HelperLife
+import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.SimTelemetry
+import app.tether.core.ext.TelemetryExtension
+import app.tether.core.ext.TelemetryState
 import app.tether.ui.NoCallAudio
 import app.tether.audio.AudioRestart
 import app.tether.audio.CallAudioReport
@@ -130,6 +135,162 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         try { block() } catch (t: Throwable) { Log.e(TAG, "hub task failed", t) }
     }
 
+    @Volatile private var lastBatteryPct: Int? = null
+    @Volatile private var lastBatteryCharging: Boolean? = null
+    @Volatile private var lastHotspotOn: Boolean? = null
+    @Volatile var ecoState: EmergencyBatterySaver.State = EmergencyBatterySaver.loadState(app.prefs); private set
+
+    fun ecoConfig(): EmergencyBatterySaver.Config = EmergencyBatterySaver.loadConfig(app.prefs)
+
+    fun setEcoConfig(config: EmergencyBatterySaver.Config) {
+        EmergencyBatterySaver.saveConfig(app.prefs, config)
+        if (!config.enabled && ecoState.active) {
+            ecoState = EmergencyBatterySaver.State()
+            EmergencyBatterySaver.saveState(app.prefs, ecoState)
+        }
+        refresh()
+        bg { telemetry?.notifyChanged(urgent = false); pushStatus() }
+    }
+
+    fun helperHealth(): HelperHealthState = HelperHealth.classify(
+        helperConnected = helper.connected,
+        deadAfterReboot = HelperHealth.isDeadAfterReboot(app),
+        adbPaired = app.prefs.getBoolean("adb_paired", false),
+        tcpArmed = app.prefs.getBoolean(Adb.PREF_LEGACY, false),
+    )
+
+    fun telemetrySnapshot(): TelemetryState {
+        val sims = app.sims.sims().map { s ->
+            val sv = when (s.optString("service", "in")) {
+                "out", "emergency", "off" -> s.optString("service")
+                else -> "in"
+            }
+            SimTelemetry(
+                sl = s.optInt("slot"),
+                sg = if (sv == "in") s.optInt("signal") else 0,
+                cr = s.optString("carrier").ifEmpty { s.optString("name") },
+                nt = s.optString("net").takeIf { it.isNotEmpty() },
+                sv = sv,
+            )
+        }
+        val batPair = if (lastBatteryPct == null || lastBatteryCharging == null) readBatteryNow() else null
+        val bat = lastBatteryPct ?: batPair?.first
+        val chg = lastBatteryCharging ?: batPair?.second
+        val cfg = ecoConfig()
+        return TelemetryState(
+            sims = sims,
+            bat = bat,
+            chg = chg,
+            hs = lastHotspotOn,
+            vpn = share.sharing,
+            hlp = helperHealth(),
+            eco = ecoState.active,
+            ecoTh = cfg.clampedThreshold,
+        )
+    }
+
+    private fun readBatteryNow(): Pair<Int, Boolean>? = runCatching {
+        val i = app.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)) ?: return@runCatching null
+        val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+        if (level < 0) return@runCatching null
+        val scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        val pct = ((level * 100) / scale).coerceIn(0, 100)
+        val plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+        lastBatteryPct = pct
+        lastBatteryCharging = plugged
+        pct to plugged
+    }.getOrNull()
+
+    fun onBatteryChanged(pct: Int, charging: Boolean) {
+        bg {
+            lastBatteryPct = pct
+            lastBatteryCharging = charging
+            val cfg = ecoConfig()
+            val prev = ecoState
+            val (next, action) = EmergencyBatterySaver.evaluate(
+                config = cfg,
+                state = prev,
+                batteryPct = pct,
+                charging = charging,
+                hotspotCurrentlyOn = lastHotspotOn == true,
+            )
+            ecoState = next
+            if (next != prev) {
+                EmergencyBatterySaver.saveState(app.prefs, next)
+                refresh()
+            }
+            when (action) {
+                EmergencyBatterySaver.Action.ENTER_SURVIVAL -> {
+                    LinkLog.add("emergency battery saver: active at $pct% (threshold ${cfg.clampedThreshold}%), entering BLE-only survival mode")
+                    if (lastHotspotOn == true && helper.connected) {
+                        slowBg {
+                            helper.net("hotspot", false)?.let { st ->
+                                if (st.has("hotspot")) lastHotspotOn = st.optBoolean("hotspot")
+                                broadcast(Message(T.NET_STATE, st.put("share", share.sharing).put("proxy", share.json())))
+                            }
+                            telemetry?.notifyChanged(urgent = true)
+                        }
+                    } else if (lastHotspotOn == true) {
+                        lastHotspotOn = false
+                    }
+                    telemetry?.notifyChanged(urgent = true)
+                    pushStatus()
+                }
+                EmergencyBatterySaver.Action.AUTO_RESTORE -> {
+                    LinkLog.add("emergency battery saver: charging at $pct%, auto-restoring normal mode")
+                    if (prev.restoreHotspotOnExit && helper.connected) {
+                        slowBg {
+                            helper.net("hotspot", true)?.let { st ->
+                                if (st.has("hotspot")) lastHotspotOn = st.optBoolean("hotspot")
+                                broadcast(Message(T.NET_STATE, st.put("share", share.sharing).put("proxy", share.json())))
+                            }
+                            telemetry?.notifyChanged(urgent = false)
+                        }
+                    }
+                    telemetry?.notifyChanged(urgent = true)
+                    pushStatus()
+                }
+                EmergencyBatterySaver.Action.OFFER_RESTORE -> {
+                    LinkLog.add("emergency battery saver: charging at $pct%, restore available")
+                    telemetry?.notifyChanged(urgent = true)
+                    pushStatus()
+                }
+                EmergencyBatterySaver.Action.NONE -> {
+                    telemetry?.notifyChanged(urgent = pct <= cfg.clampedThreshold && !charging)
+                    pushStatus()
+                }
+            }
+        }
+    }
+
+    fun restoreFromBatterySaver() {
+        bg {
+            val prev = ecoState
+            ecoState = EmergencyBatterySaver.onManualRestore(prev)
+            EmergencyBatterySaver.saveState(app.prefs, ecoState)
+            refresh()
+            if (prev.restoreHotspotOnExit && helper.connected) {
+                slowBg {
+                    helper.net("hotspot", true)?.let { st ->
+                        if (st.has("hotspot")) lastHotspotOn = st.optBoolean("hotspot")
+                        broadcast(Message(T.NET_STATE, st.put("share", share.sharing).put("proxy", share.json())))
+                    }
+                    telemetry?.notifyChanged(urgent = false)
+                }
+            } else {
+                telemetry?.notifyChanged(urgent = false)
+            }
+            pushStatus()
+        }
+    }
+
+    fun triggerDueScheduled() {
+        bg { sendDueScheduled() }
+    }
+
+    private val telemetry: TelemetryExtension?
+        get() = extensions.extensions.filterIsInstance<TelemetryExtension>().firstOrNull()
+
     /** Extensions (protocol §7, docs/EXTENDING.md): their handlers run on their own thread, never on a link's reader. */
     private val extThread = Executors.newSingleThreadExecutor { r -> Thread(r, "ext") }
     val extensions = ExtensionRegistry(log = { Log.i(TAG, "ext: $it") }, clock = SystemClock::elapsedRealtime,
@@ -138,7 +299,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     }
     private val extLinks = ConcurrentHashMap<Connection, ExtensionLink>()
 
-    /** A connection as the extensions see it. Unsolicited extension messages follow the broadcast rules (test isolation). */
+    /** A connection as the extensions see it. Unsolicited extension messages use bulk priority on GATT so calls stay fast. */
     private fun ext(c: Connection): ExtensionLink = extLinks.getOrPut(c) {
         object : ExtensionLink {
             override val peerName get() = c.name
@@ -148,7 +309,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             override val dry get() = dry(c)
             override fun send(m: Message): Boolean {
                 if (!c.isUp || (m.re == null && c !in targets())) return false
-                c.send(m); return true
+                c.send(m, bulk = m.re == null); return true
             }
         }.also { extensions.linkUp(it) }
     }
@@ -163,11 +324,17 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     fun startBackground() {
         if (!started.compareAndSet(false, true)) return
         extensions.start()
+        HelperHealth.checkBootCountOnStart(app, helper.connected)
         helper.listen()
         helper.onChange = {
             // A starting helper switched off any call-forwarding mode Tether left on: nothing left to watch for.
             if (helper.hello?.optBoolean("callFwdLeft", true) == false) audio.callFwdCleared()
-            refresh(); bg { pushStatus() }
+            val health = helperHealth()
+            refresh()
+            bg {
+                telemetry?.notifyChanged(urgent = health == HelperHealthState.DEAD_AFTER_REBOOT)
+                pushStatus()
+            }
         }
         helper.onInfo = { audio.onHelperInfo(it) }
         helper.onCallFwd = { audio.onHelperCallFwd(it) }
@@ -195,7 +362,8 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             }, 2, TimeUnit.SECONDS)
         }
         // Signal / network type changes reach the iPhone within ~2 s (several changes at once send one status).
-        app.sims.watch { if (radioPushPending.compareAndSet(false, true)) work.schedule({ radioPushPending.set(false); runCatching { pushStatus() } }, 2, TimeUnit.SECONDS) }
+        app.sims.watch { if (radioPushPending.compareAndSet(false, true)) work.schedule({ radioPushPending.set(false); runCatching { pushStatus(); telemetry?.notifyChanged(urgent = false) } }, 2, TimeUnit.SECONDS) }
+        bg { sendDueScheduled() }
         work.scheduleWithFixedDelay({ runCatching { pushStatus(); watchdog() }.onFailure { Log.e(TAG, "watchdog", it) } }, 60, 60, TimeUnit.SECONDS)
         work.scheduleWithFixedDelay({ runCatching { stallCheck() } }, 5, 5, TimeUnit.SECONDS)
         work.scheduleWithFixedDelay({ runCatching { lePulse() } }, LinkPolicy.PULSE_EVERY_S, LinkPolicy.PULSE_EVERY_S, TimeUnit.SECONDS)
@@ -416,6 +584,10 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                 if (what == "share") {
                     app.prefs.edit().putBoolean("share_vpn", on).apply()
                     share.sharing = on
+                } else if (what == "hotspot" && on) {
+                    ecoState = EmergencyBatterySaver.onManualHotspotEnable(ecoState)
+                    EmergencyBatterySaver.saveState(app.prefs, ecoState)
+                    refresh()
                 }
                 val err = helper.ensureRunning()
                 // "dataSub" picks the SIM that carries mobile data; only a currently active SIM is accepted.
@@ -429,6 +601,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                     else -> helper.net(what?.takeIf { it != "share" }, on, sub,
                         if (what == "rat") JSONObject().put("slot", m.b.optInt("slot")).put("mode", m.b.optString("mode")) else null)
                 }
+                if (state != null && state.has("hotspot")) lastHotspotOn = state.optBoolean("hotspot")
                 if (what == "airplane") airplaneFailSafe(on)
                 share.refresh()
                 if (what != null) Log.i(TAG, "net.set $what=$on -> $state")
@@ -436,6 +609,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                 c.send(Message(T.NET_STATE, body, re = m.id))
                 // Sharing changes show on the other client's switch at once.
                 if (what == "share" || what == "airplane") targets().filter { it !== c }.forEach { it.send(Message(T.NET_STATE, body)) }
+                telemetry?.notifyChanged(urgent = false)
             }
             T.USSD_SEND -> {
                 val code = m.b.optString("code"); val sub = if (m.b.has("sub")) m.b.optInt("sub") else null
@@ -873,6 +1047,11 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     }
 
     private fun watchdog() {
+        val wasConnected = helper.connected
+        if (!helper.passiveCheck() && wasConnected) {
+            telemetry?.notifyChanged(urgent = true)
+        }
+        telemetry?.flushPending()
         audioCtl.execute { keepHelperWarm() }
         if (targets().isNotEmpty()) lastClientSeen = SystemClock.elapsedRealtime()
         for (c in conns) {

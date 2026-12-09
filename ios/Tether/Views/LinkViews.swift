@@ -64,20 +64,44 @@ struct LinkView: View {
                 }
 
                 SigningSection()
+                SafeguardsSection()
+
+                if model.helperOfflineAfterReboot {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Call audio helper stopped after reboot")
+                                    .font(.subheadline.weight(.semibold))
+                                Text("Re-arm the helper on the Android phone so call audio bridges to this iPhone.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
+                        .accessibilityIdentifier("link.helperOfflineBanner")
+                    }
+                }
+
+                if model.batterySaverActive {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Emergency Battery Saver active")
+                                    .font(.subheadline.weight(.semibold))
+                                Text("Wi-Fi Hotspot paused on the Android phone to preserve Bluetooth calls and SMS.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "battery.25").foregroundStyle(.orange)
+                        }
+                        .accessibilityIdentifier("link.batterySaverBanner")
+                    }
+                }
 
                 if let s = model.status {
-                    Section("Phone") {
-                        LabeledContent("Battery", value: "\(s.battery)%" + (s.charging ? " ⚡︎" : ""))
-                        ForEach(s.sims) { sim in
-                            LabeledContent {
-                                HStack(spacing: 6) { SimStatus(sim: sim, showName: false); Text(sim.carrier) }
-                            } label: {
-                                Text("SIM \(sim.slot + 1) · \(sim.name)")
-                            }
-                        }
-                        LabeledContent("Default phone app", value: s.dialer ? String(localized: "Tether") : String(localized: "Not set"))
-                        LabeledContent("Wireless debugging", value: s.adbWifi ? String(localized: "On") : String(localized: "Off"))
-                    }
+                    TelemetryStatusSection(status: s)
                     CallSimSection(sims: s.sims)
                     TextSimSection(sims: s.sims)
                     Section {
@@ -748,21 +772,116 @@ struct PhoneLinksSection: View {
 
 /// How long this build's signature still lasts (refreshed in the sideloading tool, or tools/reinstall-ios.sh for own builds).
 struct SigningSection: View {
-    var body: some View {
-        if let expiry = Signing.expiry, let days = Signing.daysLeft {
+    @Environment(\.appModel) private var model
+
+    var body: some View { WithPerceptionTracking { bodyContent } }
+
+    @ViewBuilder private var bodyContent: some View {
+        if let info = Signing.effectiveExpiry, let days = Signing.daysLeft {
             Section {
                 LabeledContent("App expires") {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(days == 0 ? String(localized: "Today") : String(localized: "in \(days) days"))
-                            .foregroundStyle(days <= 2 ? Color.red : (days <= 4 ? Color.orange : Color.primary))
-                        Text(expiry.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                        HStack(spacing: 4) {
+                            Text(days == 0 ? String(localized: "Today") : String(localized: "in \(days) days"))
+                                .foregroundStyle(days <= 2 ? Color.red : (days <= 4 ? Color.orange : Color.primary))
+                            if info.isEstimated {
+                                Text("(estimated)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Text(info.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                Toggle(isOn: Binding(get: { model.sideloadRemindersEnabled }, set: { model.setSideloadRemindersEnabled($0) })) {
+                    Label("Renewal reminders (Day 5 & 6)", systemImage: "bell.badge")
+                }
+                .tint(.green)
             } header: {
                 Text("Renewal")
             } footer: {
                 Text("Refresh the app before this date in the tool you installed it with (SideStore, AltStore or Sideloadly). A free Apple account's signature lasts 7 days.")
             }
+        }
+    }
+}
+
+/// Isolated subview reading `telemetryState` so delta ticks only invalidate this small section.
+struct TelemetryStatusSection: View {
+    @Environment(\.appModel) private var model
+    let status: StatusBody
+
+    var body: some View { WithPerceptionTracking { bodyContent } }
+
+    @ViewBuilder private var bodyContent: some View {
+        let t = model.telemetryState
+        let battery = t?.bat ?? status.battery
+        let charging = t?.chg ?? status.charging
+        Section("Phone") {
+            LabeledContent("Battery") {
+                Text("\(battery)%" + (charging ? " ⚡︎" : ""))
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            ForEach(status.sims) { sim in
+                let tSim = t?.sims?.first { $0.sl == sim.slot }
+                let mergedSim = SimInfo(
+                    slot: sim.slot,
+                    sub: sim.sub,
+                    name: sim.name,
+                    carrier: tSim?.cr.isEmpty == false ? (tSim?.cr ?? sim.carrier) : sim.carrier,
+                    signal: tSim?.sg ?? sim.signal,
+                    net: tSim?.nt ?? sim.net,
+                    service: tSim?.sv ?? sim.service,
+                    roaming: sim.roaming,
+                    country: sim.country
+                )
+                LabeledContent {
+                    HStack(spacing: 6) {
+                        SimStatus(sim: mergedSim, showName: false)
+                        Text(mergedSim.carrier)
+                    }
+                } label: {
+                    Text("SIM \(mergedSim.slot + 1) · \(mergedSim.name)")
+                }
+            }
+            LabeledContent("Default phone app", value: status.dialer ? String(localized: "Tether") : String(localized: "Not set"))
+            LabeledContent("Wireless debugging", value: status.adbWifi ? String(localized: "On") : String(localized: "Off"))
+        }
+    }
+}
+
+struct SafeguardsSection: View {
+    @Environment(\.appModel) private var model
+
+    var body: some View { WithPerceptionTracking { bodyContent } }
+
+    @ViewBuilder private var bodyContent: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.leftBehindEnabled }, set: { model.setLeftBehindEnabled($0) })) {
+                Label("Left-Behind alert", systemImage: "iphone.radiowaves.left.and.right")
+            }
+            .tint(.green)
+            if model.leftBehindEnabled {
+                Picker("Alert delay", selection: Binding(get: { model.leftBehindGraceSeconds }, set: { model.setLeftBehindGraceSeconds($0) })) {
+                    ForEach(LeftBehindPolicy.graceChoices, id: \.self) { sec in
+                        Text("\(Int(sec))s").tag(sec)
+                    }
+                }
+            }
+            if LiveActivityController.isEnabledInBuild {
+                Toggle(isOn: Binding(get: { model.liveActivityEnabled }, set: { model.setLiveActivityEnabled($0) })) {
+                    Label("Live Activity status", systemImage: "platter.filled.top.iphone")
+                }
+                .tint(.green)
+            }
+            Toggle(isOn: Binding(get: { model.autoMuteAds }, set: { model.setAutoMuteAds($0) })) {
+                Label("Mute promotional SMS alerts", systemImage: "megaphone.slash")
+            }
+            .tint(.green)
+        } header: {
+            Text("Safeguards")
+        } footer: {
+            Text("Left-Behind notifies you if Bluetooth disconnects unexpectedly past the delay, except during Airplane Mode or Bluetooth off.")
         }
     }
 }
@@ -831,8 +950,17 @@ struct PhoneToolsSection: View {
     let tools: StatusBody.PhoneTools
     @State private var code = ""
     @State private var sub: Int?
+    @State private var pickedCarrier: IranCarrier?
+    @State private var showRawUssd = false
 
     private var chosenSub: Int? { sub ?? status.defaultSub ?? status.sims.first?.sub }
+    private var activeCarrier: IranCarrier {
+        if let pickedCarrier { return pickedCarrier }
+        let selectedName = status.sims.first(where: { $0.sub == chosenSub })?.carrier
+        return selectedName.flatMap { IranCarrier.detect(from: $0) }
+            ?? IranCarrier.detect(from: status.sims.map(\.carrier))
+            ?? .mci
+    }
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 
@@ -843,8 +971,40 @@ struct PhoneToolsSection: View {
                     TextField("*123#", text: $code)
                         .keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never)
                         .font(.body.monospaced())
+                        .environment(\.layoutDirection, .leftToRight)
                     Button("Send") { model.startUssd(code, sub: chosenSub) }
                         .disabled(!UssdCode.isValid(code.trimmingCharacters(in: .whitespaces)) || model.ussdPending || !model.linkState.isConnected)
+                }
+                Picker("Operator", selection: Binding(get: { activeCarrier }, set: { pickedCarrier = $0 })) {
+                    ForEach(IranCarrier.allCases, id: \.self) { carrier in
+                        Text(carrier.titleKey).tag(carrier)
+                    }
+                }
+                .pickerStyle(.segmented)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(UssdPreset.presets(for: activeCarrier)) { preset in
+                            Button {
+                                code = preset.code
+                                model.startUssd(preset.code, sub: chosenSub)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(LocalizedStringKey(preset.titleKey))
+                                        .font(.caption.weight(.semibold))
+                                    Text(preset.code)
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .environment(\.layoutDirection, .leftToRight)
+                                }
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(model.ussdPending || !model.linkState.isConnected)
+                            .accessibilityIdentifier("ussd.preset.\(preset.id)")
+                        }
+                    }
+                    .padding(.vertical, 2)
                 }
                 if status.sims.count > 1 {
                     Picker("SIM", selection: Binding(get: { chosenSub ?? -1 }, set: { sub = $0 })) {
@@ -854,8 +1014,25 @@ struct PhoneToolsSection: View {
                 if model.ussdPending {
                     HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Waiting for the carrier…").foregroundStyle(.secondary) }
                 } else if let r = model.ussdResult {
-                    Text(r.ok ? (r.text ?? "") : (r.err ?? String(localized: "No answer")))
-                        .font(.callout).foregroundStyle(r.ok ? Color.primary : Color.red).textSelection(.enabled)
+                    let raw = r.ok ? (r.text ?? "") : (r.err ?? String(localized: "No answer"))
+                    if r.ok, !showRawUssd, let parsed = IranUssdParser.parse(raw, carrier: activeCarrier) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            UssdSummaryCard(summary: parsed)
+                            Button("Raw") { showRawUssd = true }
+                                .font(.caption)
+                                .buttonStyle(.borderless)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(raw)
+                                .font(.callout).foregroundStyle(r.ok ? Color.primary : Color.red).textSelection(.enabled)
+                            if r.ok, IranUssdParser.parse(raw, carrier: activeCarrier) != nil {
+                                Button("Summary") { showRawUssd = false }
+                                    .font(.caption)
+                                    .buttonStyle(.borderless)
+                            }
+                        }
+                    }
                 }
             }
             if tools.find == true {

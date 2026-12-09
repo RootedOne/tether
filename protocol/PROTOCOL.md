@@ -520,3 +520,24 @@ Link diagnostics, registered on every side (the Android phone, the iPhone, the A
 The asker gets the control round trip (`now − ts`) and the clock offset (`at − (ts + rtt / 2)`); a larger `data` measures
 throughput within the size limit. A message with neither `id` nor `re` is ignored. A test message type that no build
 registers, `x.org.example.unknown`, pins rule 3 in the fixtures.
+
+### 7.10 Built-in: `x.tether.telemetry` (version 1)
+
+Compact, delta-encoded link telemetry pushed from the Android SIM host to clients that advertise `"x.tether.telemetry/1"`.
+All telemetry frames are strictly lower priority than call state and audio (sent on the bulk queue in GATT fallback builds):
+
+| Type | Body |
+| --- | --- |
+| `x.tether.telemetry` (C→P with `id`) | `{}`: requests a full telemetry snapshot (`P→C` answer with `re`) |
+| `x.tether.telemetry` (P→C) | Full snapshot: `{seq, ts, sims?, bat?, chg?, hs?, vpn?, hlp?, eco?, ecoTh?, urg?}` |
+| `x.tether.telemetry.delta` (P→C) | Sparse delta: `{seq, ts, ...}` carrying only fields that changed since the previous frame |
+
+Fields (all optional except `seq` ≥ 1 and `ts` Unix ms):
+- `sims`: array of active SIM states `{sl, sg, cr, nt?, sv?}` (`sl` slot 0/1, `sg` bars −1..4, `cr` carrier name, `nt` e.g. `"LTE"` / `"5G"`, `sv` `"in"|"out"|"emergency"|"off"`)
+- `bat`: battery percentage `0..100`; `chg`: charging boolean
+- `hs`: Wi-Fi hotspot boolean; `vpn`: VPN share active boolean
+- `hlp`: uid 2000 shell helper health: `"alive" | "dead_after_reboot" | "unpaired" | "stopped"`
+- `eco`: emergency battery-saver survival mode active; `ecoTh`: configured threshold %
+- `urg`: `true` only on urgent state transitions (helper death/unpaired, survival mode entry, low-battery trigger); omitted when false
+
+Normal state changes are debounced (minimum 5 s interval per link) and suppressed completely when nothing changed. Urgent transitions bypass the 5 s debounce. Clients drop stale deltas (`seq ≤ lastSeq`) and request a fresh full snapshot if a sequence gap or missing baseline occurs.

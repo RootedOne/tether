@@ -18,6 +18,9 @@ public enum Ext {
     public static let errUnknown = "unknown-type", errTooLarge = "too-large", errFailed = "failed"
     /// The built-in diagnostics extension (§7.9).
     public static let echo = "x.tether.echo"
+    /// The built-in delta telemetry extension (§7.10).
+    public static let telemetry = "x.tether.telemetry"
+    public static let telemetryDelta = "x.tether.telemetry.delta"
 }
 
 /// Any JSON value: bodies an extension reads loosely, and the `status.ext` fields.

@@ -8,6 +8,10 @@ TETHER_TEAM_ID =
 TETHER_BUNDLE_ID = com.example.tether
 // The name under the app icon.
 TETHER_DISPLAY_NAME = Cellular
+// App Group & Live Activities (empty widget entitlements by default so free Apple IDs sign cleanly).
+TETHER_APP_GROUP = group.$(TETHER_BUNDLE_ID)
+TETHER_ENABLE_LIVE_ACTIVITIES = YES
+TETHER_WIDGET_ENTITLEMENTS =
 
 #include? "Local.xcconfig"
 

@@ -15,6 +15,8 @@ import Testing
         ("بانک سامان\nرمز پویا خرید: ۳۸۴۷۲۱\nمبلغ: ۲,۵۰۰,۰۰۰ ریال\nزمان: ۱۴:۰۵", "384721"),
         ("کد تأیید ورود: 7203", "7203"),
         ("Telegram code: 77412\n\nDo not give this code to anyone", "77412"),
+        ("رمز دوم: ۵۰۱۹۲۸\nمبلغ: ۳۲۰,۰۰۰ تومان", "501928"),
+        ("کد تایید شما: ٩٤٨١٢٠", "948120"),
     ] as [(String, String)])
     func findsCode(_ text: String, _ code: String) {
         #expect(OTPExtractor.extract(text) == code)
@@ -31,6 +33,11 @@ import Testing
         "برداشت ۵۰۰۰۰۰ ریال از کارت ۶۰۳۷**۱۲۳۴ مانده ۲۳۴۵۶۷۸ ریال",
         "Your package arrives 23.11.2024",
         "Happy new year 1404!",
+        "شماره کارت: 6037-9912-3456-7890 مبلغ 450,000 تومان",
+        "شماره کارت ۶۰۳۷۹۹۱۲۳۴۵۶۷۸۹۰ مبلغ ۲۵۰,۰۰۰ تومن",
+        "واریز 1,500,000 ریال به حساب 1234567890",
+        "شماره تماس: +989121234567 یا 02188776655",
+        "کد رهگیری سفارش: 1404051298",
     ])
     func noCode(_ text: String) {
         #expect(OTPExtractor.extract(text) == nil)

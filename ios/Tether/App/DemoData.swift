@@ -82,7 +82,7 @@ extension AppModel {
                                         : HelperInfo(state: "running", method: "intercept", capture: "intercept", up: true, down: true,
                                                      silent: "full", micMute: false, uplink: "ok", mic: "auto", micPath: "off"),
                                       wifi: true, adbWifi: true,
-                                      tools: .init(ussd: true, find: true, ringer: true), ringer: "vibrate", dnd: false),
+                                      tools: .init(ussd: true, find: true, ringer: true, schedule: true), ringer: "vibrate", dnd: false),
                    lists: BlockLists(blocked: ["7000", "+15550199"], muted: [3], system: true))
         // -TetherDemoMessages opens the Messages tab, -TetherDemoThread the first conversation,
         // -TetherDemoNotify posts a sample SMS notification.

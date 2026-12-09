@@ -350,4 +350,19 @@
     <string name="fix_not_for">پیکربندی صدای این گوشی راهی برای رساندن صدای آیفون شما به تماس ندارد، و فایل‌های صدای آن از نوعی نیستند که Tether بتواند تغییر دهد: %1$s</string>
     <string name="fix_no_root">پیکربندی صدای این گوشی راهی برای رساندن صدای آیفون شما به تماس ندارد: طرف مقابل میکروفون خود این گوشی را می‌شنود. اگر گوشی با Magisk روت باشد (با اجازهٔ Shell)، Tether می‌تواند این راه را اضافه کند.</string>
     <string name="fix_no_magisk">پیکربندی صدای این گوشی راهی برای رساندن صدای آیفون شما به تماس ندارد. Tether فقط با Magisk می‌تواند این راه را اضافه کند.</string>
+    <string name="ui_helper_reboot_title">دستیار پس از راه‌اندازی دوباره متوقف شد</string>
+    <string name="ui_helper_reboot_body">این گوشی دوباره راه‌اندازی شده و دستیار صدای تماس (uid 2000) خاموش است. با آماده بودن وای‌فای یا اشکال‌زدایی TCP آن را دوباره فعال کنید.</string>
+    <string name="ui_helper_rearm">راه‌اندازی دوباره دستیار</string>
+    <string name="ui_helper_rearming">در حال راه‌اندازی دستیار صدای تماس…</string>
+    <string name="ui_eco_active_title">حالت ذخیره اضطراری باتری فعال است</string>
+    <string name="ui_eco_active_body">برای حفظ تماس‌ها و دریافت رمزها از طریق بلوتوث، هات‌اسپات در %1$d%% خاموش شد.</string>
+    <string name="ui_eco_restore_title">هات‌اسپات آماده بازیابی است</string>
+    <string name="ui_eco_restore_body">باتری در حال شارژ است (%1$d%%). برای روشن کردن دوباره هات‌اسپات بزنید.</string>
+    <string name="ui_eco_restore">بازیابی هات‌اسپات</string>
+    <string name="ui_eco_title">ذخیره اضطراری باتری</string>
+    <string name="ui_eco_enable">خاموش کردن هات‌اسپات در باتری کم</string>
+    <string name="ui_eco_enable_sub">برای حفظ تماس‌ها و دریافت پیامک‌های رمز، گوشی به حالت بقای بلوتوث می‌رود.</string>
+    <string name="ui_eco_threshold">فعال‌سازی در %1$d%% (بازیابی بالای %2$d%%)</string>
+    <string name="ui_eco_auto_restore">بازیابی خودکار هنگام شارژ</string>
+    <string name="ui_eco_auto_restore_sub">پس از عبور شارژ از آستانه + ۵٪، هات‌اسپات به‌صورت خودکار روشن می‌شود.</string>
 </resources>

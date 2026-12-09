@@ -2,3 +2,8 @@
 TETHER_TEAM_ID = ABCDE12345
 TETHER_BUNDLE_ID = com.yourname.tether
 TETHER_DISPLAY_NAME = Cellular
+// Optional: uncomment for paid Apple IDs sharing an App Group with TetherWidget.
+// TETHER_APP_GROUP = group.com.yourname.tether
+// TETHER_WIDGET_ENTITLEMENTS = TetherWidget/TetherWidget.entitlements
+// Optional: set NO (or build the Tether-NoWidget scheme) on free Apple IDs if hitting the 3-App-ID limit.
+TETHER_ENABLE_LIVE_ACTIVITIES = YES

@@ -146,6 +146,7 @@ struct TetherApp: App {
                     m.calls.checkCallKit()
                     m.requestSync()
                     Microphone.askIfNeeded(paired: m.isPaired, foreground: true)
+                    Signing.scheduleExpiryReminders(enabled: m.sideloadRemindersEnabled)
                     // Coming back to the app during a call opens the call screen, like the Phone app.
                     if let c = m.callScreen, c.state != "ended", c.state != "ringing" {
                         m.callScreenDismissed = false

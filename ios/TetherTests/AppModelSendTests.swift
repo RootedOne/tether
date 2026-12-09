@@ -38,14 +38,14 @@ final class AppModelSendTests: XCTestCase {
         XCTAssertEqual(sent.of(MsgType.sync).count, 1)
         let sync = sent.last(MsgType.sync)!
         XCTAssertFalse(sync.expectReply)
-        sync.body(is: #"{"sms":4,"calls":9,"contacts":"v7","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1"]}"#)
+        sync.body(is: #"{"sms":4,"calls":9,"contacts":"v7","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1","x.tether.telemetry/1"]}"#)
         XCTAssertTrue(m.syncing)
     }
 
     /// A fresh pairing (nothing here yet) asks for everything.
     func testFirstSyncAsksForEverything() {
         linkUp(m)
-        sent.last(MsgType.sync)!.body(is: #"{"sms":0,"calls":0,"contacts":"","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1"]}"#)
+        sent.last(MsgType.sync)!.body(is: #"{"sms":0,"calls":0,"contacts":"","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1","x.tether.telemetry/1"]}"#)
     }
 
     /// A refused delete asks for a full sync, so what the Android phone still has comes back.
@@ -437,5 +437,26 @@ final class AppModelSendTests: XCTestCase {
         XCTAssertTrue(m.data.recents.isEmpty)
         XCTAssertNil(m.status)
         XCTAssertTrue(m.conversations.isEmpty)
+    }
+
+    func testScheduleAndUnscheduleSms() {
+        linkUp(m)
+        let future = Date().addingTimeInterval(3600)
+        m.scheduleSms(to: "+989121234567", body: "  Hi later  ", at: future, sub: 2)
+        let sched = sent.last(MsgType.smsSchedule)!
+        XCTAssertTrue(sched.expectReply)
+        XCTAssertEqual(sched.b["to"] as? String, "+989121234567")
+        XCTAssertEqual(sched.b["body"] as? String, "Hi later")
+        XCTAssertEqual(sched.b["sub"] as? Int, 2)
+        let sid = sched.b["id"] as! String
+        m.unscheduleSms(id: sid)
+        let unsched = sent.last(MsgType.smsUnschedule)!
+        XCTAssertTrue(unsched.expectReply)
+        XCTAssertEqual(unsched.b["id"] as? String, sid)
+
+        sent.clear()
+        m.scheduleSms(to: "+989121234567", body: "Too soon", at: Date(), sub: nil)
+        XCTAssertTrue(sent.all.isEmpty)
+        XCTAssertNotNil(m.scheduledSmsError)
     }
 }

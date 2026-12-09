@@ -151,13 +151,16 @@ public struct JitterBuffer<Frame> {
 public enum OTPExtractor {
     /// Words that announce a one-time code (lower-cased; Persian with and without hamza / ZWNJ variants).
     static let keywords = ["code", "otp", "pin", "password", "passcode", "verification", "one-time", "one time", "security code",
+                           "رمز دوم پویا", "رمز پویا", "رمز دوم", "رمز یکبار مصرف", "کد تایید", "کد تأیید",
+                           "کد ورود", "کد فعالسازی", "کد فعال\u{200C}سازی", "کد امنیتی", "کد احراز",
                            "کد", "رمز", "تایید", "تأیید", "پویا", "یکبار", "یک بار", "یک‌بار", "کلمه عبور", "گذرواژه"]
     /// Words that mark the number next to them as something else (money, balance, card, date, time, phone).
-    static let notCode = ["ریال", "تومان", "مبلغ", "مانده", "موجودی", "برداشت", "واریز", "rial", "toman", "irr", "amount",
-                          "balance", "usd", "$", "€", "کارت", "card", "حساب", "account", "تاریخ", "date", "ساعت", "time", "ثانیه",
-                          "دقیقه", "seconds", "minutes", "sec", "min", "تلفن", "phone", "tel"]
+    static let notCode = ["ریال", "تومان", "تومن", "مبلغ", "مانده", "موجودی", "برداشت", "واریز", "rial", "toman", "irr", "irt",
+                          "amount", "balance", "usd", "$", "€", "شماره کارت", "کارت", "card", "حساب", "account", "شبا", "iban",
+                          "تاریخ", "date", "ساعت", "time", "ثانیه", "دقیقه", "seconds", "minutes", "sec", "min",
+                          "تلفن", "موبایل", "همراه", "phone", "tel"]
 
-    static let units = ["ریال", "تومان", "rial", "toman", "irr", "usd", "$", "€", "ثانیه", "دقیقه", "sec", "min"]
+    static let units = ["ریال", "تومان", "تومن", "rial", "toman", "irr", "irt", "usd", "$", "€", "ثانیه", "دقیقه", "sec", "min"]
 
     public static func extract(_ text: String) -> String? { find(text)?.code }
 
@@ -198,8 +201,10 @@ public enum OTPExtractor {
             let afterStart = NSMaxRange(r)
             let after = lower.substring(with: NSRange(location: afterStart, length: min(14, lower.length - afterStart)))
             // Bank texts are one field per line: context stops at a line break.
-            let nearBefore = String(before.suffix(9).split(separator: "\n", omittingEmptySubsequences: false).last ?? "")
-            let nearAfter = String(after.prefix(9).split(separator: "\n", omittingEmptySubsequences: false).first ?? "")
+            let nearBefore = String(before.suffix(11).split(separator: "\n", omittingEmptySubsequences: false).last ?? "")
+            let nearAfter = String(after.prefix(11).split(separator: "\n", omittingEmptySubsequences: false).first ?? "")
+            // Skip masked card halves like 6037-**** or ****-1234.
+            if before.hasSuffix("*-") || before.hasSuffix("*") || after.hasPrefix("-*") || after.hasPrefix("*") { continue }
             // Labels come before a number ("مبلغ", "card", "date"); units after it ("ریال", "seconds").
             if notCode.contains(where: { nearBefore.contains($0) }) || units.contains(where: { nearAfter.contains($0) }) {
                 // …unless a code keyword sits right before the number ("رمز: 1234 مبلغ" still is a code).

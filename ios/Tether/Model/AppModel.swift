@@ -82,6 +82,23 @@ final class AppModel {
     @PerceptionIgnored let extensions = ExtensionRegistry(log: { LinkJournal.shared.add("ext: \($0)") })
     @PerceptionIgnored let extensionPort: LinkExtensionPort
     @PerceptionIgnored let echo = EchoExtension()
+    @PerceptionIgnored let telemetry = TelemetryExtension()
+    @PerceptionIgnored let smsAnalysis = SmsAnalysisCache()
+    @PerceptionIgnored let liveActivity = LiveActivityController()
+    @PerceptionIgnored private var leftBehind = LeftBehindPolicy()
+    @PerceptionIgnored private var leftBehindTask: Task<Void, Never>?
+    /// Latest rich telemetry merged from `x.tether.telemetry` / `x.tether.telemetry.delta`.
+    var telemetryState: TelemetryState?
+    /// Last validation or phone-side refusal for `sms.schedule` / `sms.unschedule`.
+    var scheduledSmsError: String?
+    /// Bumped as off-main-actor SMS analysis batches finish so visible badges update lazily.
+    var smsAnalysisRevision: Int = 0
+    /// Safeguards & Iran UX preferences (persisted in UserDefaults outside unit tests).
+    var leftBehindEnabled: Bool = true
+    var leftBehindGraceSeconds: TimeInterval = 25
+    var autoMuteAds: Bool = true
+    var liveActivityEnabled: Bool = true
+    var sideloadRemindersEnabled: Bool = true
     /// The last result of the Debug developer row's echo test (Link tab).
     var extensionLine: String?
     @PerceptionIgnored lazy var calls = CallController(model: self)
@@ -160,8 +177,19 @@ final class AppModel {
         data = AppModel.demoMode || AppModel.runningTests ? Snapshot() : store.load()
         link = TetherLink(store: identity, restoreID: "app.tether.central")
         extensionPort = LinkExtensionPort(link: link)
+        if !AppModel.runningTests {
+            let defaults = UserDefaults.standard
+            if let v = defaults.object(forKey: "left_behind_enabled") as? Bool { leftBehindEnabled = v }
+            let grace = defaults.double(forKey: "left_behind_grace")
+            if grace >= 5 { leftBehindGraceSeconds = grace }
+            if let v = defaults.object(forKey: "auto_mute_ads") as? Bool { autoMuteAds = v }
+            if let v = defaults.object(forKey: "live_activity_enabled") as? Bool { liveActivityEnabled = v }
+            if let v = defaults.object(forKey: "sideload_reminders_enabled") as? Bool { sideloadRemindersEnabled = v }
+        }
+        leftBehind = LeftBehindPolicy(enabled: leftBehindEnabled, graceSeconds: leftBehindGraceSeconds)
         link.delegate = LinkBridge.shared
         link.log = { msg in NSLog("[link] %@", msg); LinkJournal.shared.add(msg) }
+        rebuildConversations()
         rebuildIndex()
         registerExtensions()
         #if DEBUG
@@ -169,12 +197,23 @@ final class AppModel {
         applyDebugLaunchOptions()
         debugAudioTest()
         #endif
+        if !AppModel.runningTests && !data.sms.isEmpty {
+            smsAnalysis.analyzeInBackground(data.sms) { [weak self] in
+                self?.smsAnalysisRevision += 1
+            }
+        }
     }
 
     #if DEBUG
     func injectDemo(sms: [Sms], contacts: [Contact], recents: [CallEntry], status: StatusBody, lists: BlockLists? = nil) {
         data.sms = sms; data.contacts = contacts; data.recents = recents; data.lastStatus = status; data.lists = lists
+        rebuildConversations()
         rebuildIndex()
+        if !AppModel.runningTests {
+            smsAnalysis.analyzeInBackground(sms) { [weak self] in
+                self?.smsAnalysisRevision += 1
+            }
+        }
         if AppModel.demoLinked {
             if ProcessInfo.processInfo.arguments.contains("-TetherDemoSearching") {
                 data.lastStatus = nil
@@ -188,7 +227,12 @@ final class AppModel {
 
     /// Add your extension here (one line), see docs/EXTENDING.md.
     private func registerExtensions() {
-        for e in [echo] as [TetherExtension] {
+        telemetry.onUpdate = { [weak self] state, _ in
+            guard let self else { return }
+            self.telemetryState = state
+            self.refreshLiveActivity()
+        }
+        for e in [echo, telemetry] as [TetherExtension] {
             do { try extensions.register(e) } catch { NSLog("[ext] not registered: %@", "\(error)") }
         }
         // An extension switched off after repeated failures: the Android phone learns it with a new sync.
@@ -210,17 +254,99 @@ final class AppModel {
     var isPaired: Bool { identity.peerKey != nil || AppModel.demoLinked }
     var peerName: String { identity.peerName ?? "Android" }
 
-    // MARK: derived data
+    // MARK: derived data & safeguards
 
-    var conversations: [Conversation] {
+    /// Memoized conversation list rebuilt only when `data.sms` or `data.readUpTo` changes,
+    /// avoiding O(N log N) recomputation on telemetry ticks.
+    private(set) var conversations: [Conversation] = []
+
+    private func rebuildConversations() {
         var byThread: [Int64: [Sms]] = [:]
         for m in data.sms { byThread[m.thread, default: []].append(m) }
-        return byThread.compactMap { thread, msgs in
+        conversations = byThread.compactMap { thread, msgs in
             guard let last = msgs.max(by: { $0.date < $1.date }) else { return nil }
             let seen = data.readUpTo[thread] ?? 0
             let unread = msgs.filter { $0.incoming && !$0.read && $0.id > seen }.count
             return Conversation(thread: thread, address: last.addr, last: last, unread: unread)
         }.sorted { $0.last.date > $1.last.date }
+    }
+
+    var helperOfflineAfterReboot: Bool {
+        telemetryState?.hlp == .deadAfterReboot
+    }
+
+    var helperOfflineWarning: Bool {
+        if let h = telemetryState?.hlp { return h != .alive }
+        return status?.helper.state != "running"
+    }
+
+    var batterySaverActive: Bool { telemetryState?.eco == true }
+    var batterySaverThreshold: Int? { telemetryState?.ecoTh }
+    var scheduledSms: [SmsScheduled.Item] { data.scheduledSms ?? [] }
+    var starredIds: Set<Int64> { Set(data.starredSms ?? []) }
+
+    func isStarred(_ id: Int64) -> Bool {
+        data.starredSms?.contains(id) == true
+    }
+
+    func toggleStar(_ id: Int64) {
+        var ids = data.starredSms ?? []
+        if let idx = ids.firstIndex(of: id) {
+            ids.remove(at: idx)
+        } else {
+            ids.append(id)
+        }
+        data.starredSms = ids.isEmpty ? nil : ids
+        persist()
+    }
+
+    func analysis(for sms: Sms) -> SmsAnalysis? {
+        smsAnalysis.analysis(for: sms)
+    }
+
+    func setLeftBehindEnabled(_ enabled: Bool) {
+        leftBehindEnabled = enabled
+        leftBehind.enabled = enabled
+        if !AppModel.runningTests { UserDefaults.standard.set(enabled, forKey: "left_behind_enabled") }
+        if !enabled {
+            leftBehindTask?.cancel(); leftBehindTask = nil
+            Notifications.shared.cancelLeftBehind()
+        }
+    }
+
+    func setLeftBehindGraceSeconds(_ seconds: TimeInterval) {
+        let clamped = max(5, seconds)
+        leftBehindGraceSeconds = clamped
+        leftBehind.graceSeconds = clamped
+        if !AppModel.runningTests { UserDefaults.standard.set(clamped, forKey: "left_behind_grace") }
+    }
+
+    func setAutoMuteAds(_ enabled: Bool) {
+        autoMuteAds = enabled
+        if !AppModel.runningTests { UserDefaults.standard.set(enabled, forKey: "auto_mute_ads") }
+    }
+
+    func setLiveActivityEnabled(_ enabled: Bool) {
+        liveActivityEnabled = enabled
+        if !AppModel.runningTests { UserDefaults.standard.set(enabled, forKey: "live_activity_enabled") }
+        refreshLiveActivity()
+    }
+
+    func setSideloadRemindersEnabled(_ enabled: Bool) {
+        sideloadRemindersEnabled = enabled
+        if !AppModel.runningTests { UserDefaults.standard.set(enabled, forKey: "sideload_reminders_enabled") }
+        Signing.scheduleExpiryReminders(enabled: enabled)
+    }
+
+    func refreshLiveActivity() {
+        liveActivity.update(
+            connected: linkState.isConnected,
+            deviceName: status?.device ?? peerName,
+            status: status,
+            telemetry: telemetryState,
+            net: net,
+            userEnabled: liveActivityEnabled
+        )
     }
 
     var unreadTotal: Int { conversations.reduce(0) { $0 + $1.unread } }
@@ -274,6 +400,7 @@ final class AppModel {
         let newest = data.sms.filter { $0.thread == thread }.map(\.id).max() ?? 0
         if (data.readUpTo[thread] ?? 0) < newest {
             data.readUpTo[thread] = newest
+            rebuildConversations()
             // Read here means read everywhere: the Android phone and the other device follow.
             // (Placeholder ids of messages still being sent are negative and never the newest real id.)
             if newest > 0 {
@@ -339,6 +466,13 @@ final class AppModel {
         smsIndex = [:]
         if let thread { data.readUpTo[thread] = nil; Notifications.shared.clearSms(thread: thread) }
         if !ids.isEmpty { Notifications.shared.clearSms(ids: ids) }
+        if let starred = data.starredSms {
+            let remaining = Set(data.sms.map(\.id))
+            let filtered = starred.filter { remaining.contains($0) }
+            data.starredSms = filtered.isEmpty ? nil : filtered
+        }
+        smsAnalysis.prune(keeping: Set(data.sms.map(\.id)))
+        rebuildConversations()
         persist()
         Notifications.shared.updateBadge(unreadTotal + missedCount)
     }
@@ -439,6 +573,11 @@ final class AppModel {
         lastError = nil; selftest = nil; syncing = false; openThread = nil
         importTimeout?.cancel(); contactImport = nil
         extensions.linkDown(); extensionPort.isUp = false; extensionLine = nil
+        telemetryState = nil; scheduledSmsError = nil; smsAnalysisRevision = 0
+        leftBehind.resetPairing(); leftBehindTask?.cancel(); leftBehindTask = nil
+        liveActivity.endAll()
+        smsAnalysis.wipe()
+        rebuildConversations()
         rebuildIndex()
     }
 
@@ -453,9 +592,18 @@ final class AppModel {
     }
 
     func unpair() {
+        leftBehind.resetPairing()
+        leftBehindTask?.cancel(); leftBehindTask = nil
+        Notifications.shared.cancelLeftBehind()
+        liveActivity.endAll()
         link.unpair()
         data = Snapshot()
+        telemetryState = nil
+        scheduledSmsError = nil
+        smsAnalysisRevision = 0
+        smsAnalysis.wipe()
         store.wipe()
+        rebuildConversations()
         rebuildIndex()
     }
 
@@ -501,6 +649,7 @@ final class AppModel {
         let thread = thread(for: to) ?? -Int64(abs(PhoneNumber.matchKey(to).hashValue % 1_000_000))
         let placeholder = Sms(id: localId, thread: thread, addr: to, body: text, date: now, box: 4, read: true, sub: sub)
         data.sms.append(placeholder)
+        rebuildConversations()
         setDraft("", for: to)
         if linkState.isConnected {
             let id = send(MsgType.smsSend, SmsSend(to: to, body: text, sub: sub), expectReply: true)
@@ -528,9 +677,39 @@ final class AppModel {
     private func failStalePlaceholders() {
         let waiting = Set(pendingSms.values.map(\.id)).union(outbox.map(\.placeholder))
         let old = Int64(Date().addingTimeInterval(-120).timeIntervalSince1970 * 1000)
+        var updated = false
         for i in data.sms.indices where data.sms[i].id < 0 && data.sms[i].box == 4 && data.sms[i].date < old && !waiting.contains(data.sms[i].id) {
             data.sms[i].box = 5
+            updated = true
         }
+        if updated { rebuildConversations() }
+    }
+
+    func scheduleSms(to: String, body: String, at: Date, sub: Int?) {
+        let text = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTo = to.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let problem = ScheduleValidator.validate(to: cleanTo, body: text, at: at, pendingCount: scheduledSms.count) {
+            switch problem {
+            case .emptyRecipient: scheduledSmsError = String(localized: "Enter a recipient number")
+            case .emptyBody: scheduledSmsError = String(localized: "Enter a message")
+            case .inPast: scheduledSmsError = String(localized: "Pick a time at least 1 minute from now")
+            case .tooFar: scheduledSmsError = String(localized: "Pick a time within 1 year")
+            case .queueFull: scheduledSmsError = String(localized: "Scheduled queue is full")
+            }
+            lastError = scheduledSmsError
+            return
+        }
+        guard requireLink() else { return }
+        scheduledSmsError = nil
+        let atMs = Int64(at.timeIntervalSince1970 * 1000)
+        let id = "ios-\(UUID().uuidString.prefix(12))"
+        send(MsgType.smsSchedule, SmsSchedule(id: id, to: cleanTo, body: text, at: atMs, sub: sub), expectReply: true)
+    }
+
+    func unscheduleSms(id: String) {
+        guard requireLink() else { return }
+        scheduledSmsError = nil
+        send(MsgType.smsUnschedule, SmsUnschedule(id: id), expectReply: true)
     }
 
     func dial(_ number: String, sub: Int?) {
@@ -773,10 +952,19 @@ final class AppModel {
             extensionPort.isUp = true
             extensions.linkUp(extensionPort)
             lastError = nil
+            leftBehindTask?.cancel(); leftBehindTask = nil
+            if case .cancel = leftBehind.onConnected() { Notifications.shared.cancelLeftBehind() }
             requestSync()
             flushOutbox()
+            refreshLiveActivity()
             // Paired and linked: ask for the microphone now, not when a call is answered from the lock screen.
             Microphone.askIfNeeded(paired: isPaired, foreground: appActive)
+        }
+        if s == .poweredOff || s == .unauthorized || s == .unpaired {
+            if case .cancel = leftBehind.onSuppressedStateChanged(suppressed: true) {
+                leftBehindTask?.cancel(); leftBehindTask = nil
+                Notifications.shared.cancelLeftBehind()
+            }
         }
         if !s.isConnected && wasConnected {
             hasLiveStatus = false
@@ -793,6 +981,28 @@ final class AppModel {
             // a sent placeholder; an unconfirmed one turns Not Delivered after 2 min, never resent).
             pendingSms = [:]
             syncing = false
+            refreshLiveActivity()
+            let reason: LeftBehindPolicy.DisconnectReason = switch s {
+            case .poweredOff: .bluetoothPoweredOff
+            case .unauthorized: .bluetoothUnauthorized
+            case .unpaired: .unpaired
+            default: net?.airplane == true ? .airplaneMode : .unexpected
+            }
+            switch leftBehind.onDisconnected(reason: reason) {
+            case .schedule(let delay):
+                Notifications.shared.scheduleLeftBehind(after: delay, peerName: peerName)
+                leftBehindTask?.cancel()
+                leftBehindTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(delay))
+                    guard !Task.isCancelled else { return }
+                    self?.leftBehind.onAlertFired()
+                }
+            case .cancel:
+                leftBehindTask?.cancel(); leftBehindTask = nil
+                Notifications.shared.cancelLeftBehind()
+            case .none:
+                break
+            }
         }
     }
 
@@ -809,6 +1019,7 @@ final class AppModel {
                 data.lastStatus = try Control.body(StatusBody.self, from: payload)
                 hasLiveStatus = true
                 extensions.peerCaps(data.lastStatus?.caps)   // absent (older Android builds): no extensions
+                refreshLiveActivity()
             case MsgType.smsBatch:
                 let b = try Control.body(SmsBatch.self, from: payload)
                 let recent = Int64(Date().addingTimeInterval(-6 * 3600).timeIntervalSince1970 * 1000)
@@ -825,6 +1036,7 @@ final class AppModel {
                 let r = try Control.body(SmsRead.self, from: payload)
                 if (data.readUpTo[r.thread] ?? 0) < r.upTo {
                     data.readUpTo[r.thread] = r.upTo
+                    rebuildConversations()
                     persist()
                     Notifications.shared.clearSms(thread: r.thread)
                     Notifications.shared.updateBadge(unreadTotal + missedCount)
@@ -837,6 +1049,7 @@ final class AppModel {
                     if u.isRead(data.sms[i].id) == true { data.sms[i].read = true; changed.insert(data.sms[i].thread) }
                 }
                 if !changed.isEmpty {
+                    rebuildConversations()
                     for t in changed where !conversations.contains(where: { $0.thread == t && $0.unread > 0 }) { Notifications.shared.clearSms(thread: t) }
                     persist()
                     Notifications.shared.updateBadge(unreadTotal + missedCount)
@@ -878,10 +1091,20 @@ final class AppModel {
             case MsgType.smsResult:
                 let r = try Control.body(SmsResult.self, from: payload)
                 if let re = h.re, let p = pendingSms[re] {
-                    if let i = data.sms.firstIndex(where: { $0.id == p.id }) { data.sms[i].box = r.ok ? 2 : 5 }
+                    if let i = data.sms.firstIndex(where: { $0.id == p.id }) { data.sms[i].box = r.ok ? 2 : 5; rebuildConversations() }
                     if r.state != "sent" { pendingSms[re] = nil }
                     if !r.ok { lastError = String(localized: "Message not sent") + (r.err.map { ": \($0)" } ?? "") }
                 }
+            case MsgType.smsScheduled:
+                let s = try Control.body(SmsScheduled.self, from: payload)
+                data.scheduledSms = s.items.isEmpty ? nil : s.items
+                if let err = s.err {
+                    scheduledSmsError = err
+                    lastError = err
+                } else {
+                    scheduledSmsError = nil
+                }
+                persist()
             case MsgType.contactsBatch:
                 let b = try Control.body(ContactsBatch.self, from: payload)
                 // A full sync arrives in pages; swap the list in once the last page is here.
@@ -959,6 +1182,11 @@ final class AppModel {
                 } else { net = st }
                 // (A state pushed because the other client flipped a switch must not clear our own pending one.)
                 if h.re != nil { netPending = nil }
+                if st.airplane == true, case .cancel = leftBehind.onSuppressedStateChanged(suppressed: true) {
+                    leftBehindTask?.cancel(); leftBehindTask = nil
+                    Notifications.shared.cancelLeftBehind()
+                }
+                refreshLiveActivity()
             case MsgType.ussdResult:
                 receivedUssd(try Control.body(UssdResult.self, from: payload))
             case MsgType.phoneFinding:
@@ -1031,6 +1259,12 @@ final class AppModel {
         }
         data.sms = arr
         if smsIndex.isEmpty { smsIndex = Dictionary(arr.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+        rebuildConversations()
+        if !AppModel.runningTests {
+            smsAnalysis.analyzeInBackground(arr) { [weak self] in
+                self?.smsAnalysisRevision += 1
+            }
+        }
         if remember {
             // Texts only (textSim): a call keeps the SIM picked in the conversation (threadSim), as SIM for calls says.
             var texts = data.textSim ?? [:]
@@ -1045,7 +1279,9 @@ final class AppModel {
             // Only texts that are still unread and recent: a reconnect must not replay old or already-read ones.
             let recent = Int64(Date().addingTimeInterval(-6 * 3600).timeIntervalSince1970 * 1000)
             for m in fresh where m.incoming && !m.read && m.date > recent && !(appActive && openThread == m.thread) && !isMuted(m.thread) && !isBlocked(m.addr) {
-                Notifications.shared.showSms(m, from: displayName(m.addr), photo: photo(for: m.addr), sim: simName(m.sub))
+                let analysis = smsAnalysis.analyzeSyncIfNeeded(m)
+                if autoMuteAds && analysis.category == .ads { continue }
+                Notifications.shared.showSms(m, from: displayName(m.addr), photo: photo(for: m.addr), sim: simName(m.sub), otpCode: analysis.otpCode)
             }
             Notifications.shared.updateBadge(unreadTotal + missedCount)
         }

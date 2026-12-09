@@ -363,14 +363,16 @@ final class AppModelReceivedTests: XCTestCase {
         XCTAssertFalse(m.data.sms[0].incoming)
     }
 
-    /// sms.scheduled (scheduled texts, protocol §5): the iPhone app has no scheduled texts yet; the message changes
-    /// nothing, shows no error and is never answered.
-    func testSmsScheduledIgnoredByThisApp() {
+    /// sms.scheduled updates the local scheduled list (without mutating sms) and surfaces any refusal reason.
+    func testSmsScheduledUpdatesListAndSurfacesError() {
         let sent = SentRecorder(m)
         feed(m, wire(MsgType.smsBatch, SmsBatchW(items: [sms(1, thread: 1)], more: false)))
-        feed(m, wireJSON(MsgType.smsScheduled, #"{"items":[{"id":"a1","to":"+10000000001","body":"later","at":1763800000000,"err":"missed: phone off"}]}"#, re: 3))
+        feed(m, wireJSON(MsgType.smsScheduled, #"{"items":[{"id":"a1","to":"+10000000001","body":"later","at":1763800000000,"err":"missed: phone off"}],"err":"phone busy"}"#, re: 3))
         XCTAssertEqual(m.data.sms.map(\.id), [1])
-        XCTAssertNil(m.lastError)
+        XCTAssertEqual(m.scheduledSms.count, 1)
+        XCTAssertEqual(m.scheduledSms.first?.id, "a1")
+        XCTAssertEqual(m.scheduledSmsError, "phone busy")
+        XCTAssertEqual(m.lastError, "phone busy")
         XCTAssertTrue(sent.all.isEmpty)
     }
 
@@ -474,5 +476,38 @@ final class AppModelReceivedTests: XCTestCase {
         m.linkChanged(.searching)
         XCTAssertFalse(m.syncing)
         XCTAssertTrue(m.remoteCalls.isEmpty)
+    }
+
+    /// Rich telemetry extension updates battery, hotspot, helper-offline and battery-saver state incrementally.
+    func testTelemetryFullAndDeltaUpdateModel() {
+        linkUp(m)
+        feed(m, wireJSON(MsgType.status, #"{"device":"Android","battery":80,"charging":false,"sims":[],"dialer":true,"helper":{"state":"running","up":true,"down":true},"wifi":true,"adbWifi":true,"caps":["x.tether.echo/1","x.tether.telemetry/1"]}"#))
+        feed(m, wireJSON(Ext.telemetry, #"{"seq":1,"ts":1763800000000,"sims":[{"sl":0,"sg":3,"cr":"MCI","nt":"4G","sv":"in"}],"bat":42,"chg":false,"hs":true,"vpn":false,"hlp":"alive","eco":false}"#))
+        XCTAssertEqual(m.telemetryState?.bat, 42)
+        XCTAssertEqual(m.telemetryState?.sims?.first?.cr, "MCI")
+        XCTAssertFalse(m.helperOfflineAfterReboot)
+        XCTAssertFalse(m.batterySaverActive)
+
+        feed(m, wireJSON(Ext.telemetryDelta, #"{"seq":2,"ts":1763800005000,"bat":14,"hs":false,"hlp":"dead_after_reboot","eco":true,"ecoTh":15,"urg":true}"#))
+        XCTAssertEqual(m.telemetryState?.bat, 14)
+        XCTAssertEqual(m.telemetryState?.sims?.first?.cr, "MCI")
+        XCTAssertTrue(m.helperOfflineAfterReboot)
+        XCTAssertTrue(m.batterySaverActive)
+    }
+
+    func testSmsStarAndAnalysisCacheClassifyPersianMessages() {
+        m.setAutoMuteAds(true)
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        feed(m, wire(MsgType.smsNew, SmsNewW(item: Sms(id: 901, thread: 90, addr: "5000400", body: "تخفیف ویژه بهاره\nلغو۱۱", date: nowMs, box: 1, read: false))))
+        feed(m, wire(MsgType.smsNew, SmsNewW(item: Sms(id: 902, thread: 91, addr: "BankMellat", body: "رمز پویا: ۱۲۳۴۵۶\nکارت: ۶۰۳۷**۱۲۳۴", date: nowMs, box: 1, read: false))))
+        XCTAssertEqual(m.conversations.count, 2)
+        XCTAssertEqual(m.analysis(for: m.data.sms[0])?.category, .ads)
+        XCTAssertEqual(m.analysis(for: m.data.sms[1])?.category, .otp)
+        XCTAssertEqual(m.analysis(for: m.data.sms[1])?.otpCode, "123456")
+
+        m.toggleStar(902)
+        XCTAssertTrue(m.isStarred(902))
+        m.toggleStar(902)
+        XCTAssertFalse(m.isStarred(902))
     }
 }

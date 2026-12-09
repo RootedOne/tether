@@ -103,6 +103,27 @@ class HelperBridge(private val ctx: Context) {
 
     val connected get() = sock != null && hello != null
 
+    /**
+     * Passive non-blocking health check called periodically by Hub.watchdog().
+     * Detects a broken or half-closed helper socket without spawning threads or waking radios.
+     */
+    fun passiveCheck(): Boolean {
+        val s = sock ?: return false
+        if (s.isClosed || !s.isConnected || s.isInputShutdown || s.isOutputShutdown) {
+            synchronized(this) {
+                if (sock === s) {
+                    sock = null; out = null; hello = null; lastInfo = null; lastUplink = null; lastMic = null
+                    pending?.second?.completeExceptionally(java.io.IOException("helper socket closed"))
+                    pending = null
+                }
+            }
+            runCatching { s.close() }
+            onChange?.invoke()
+            return false
+        }
+        return hello != null
+    }
+
     /** Kept for symmetry with the service start-up; tries to attach to an already running helper. */
     fun listen() {
         Thread({ tryConnect() }, "helper-connect").start()
@@ -144,7 +165,12 @@ class HelperBridge(private val ctx: Context) {
                 if (len !in 0..MAX_FRAME) throw java.io.IOException("helper frame of $len bytes")
                 val p = ByteArray(len).also { input.readFully(it) }
                 when (type) {
-                    HELLO -> { hello = JSONObject(String(p)); Log.i(TAG, "helper connected: $hello"); onChange?.invoke() }
+                    HELLO -> {
+                        hello = JSONObject(String(p))
+                        (ctx.applicationContext as? app.tether.TetherApp)?.let { app.tether.adb.HelperHealth.markAlive(it) }
+                        Log.i(TAG, "helper connected: $hello")
+                        onChange?.invoke()
+                    }
                     DOWN -> {
                         val s = ShortArray(len / 2) { (p[2 * it].toInt() and 0xff or (p[2 * it + 1].toInt() shl 8)).toShort() }
                         onDown?.invoke(s)

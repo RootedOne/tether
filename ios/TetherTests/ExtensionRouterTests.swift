@@ -99,8 +99,15 @@ final class ExtensionRouterTests: XCTestCase {
         let hello = ClientHello(kind: "iphone", name: "iPhone")
         let e = JSONEncoder(); e.outputFormatting = .sortedKeys
         let with = String(data: try e.encode(SyncBodyV1(sms: 1, calls: 2, contacts: "v", codecs: ["opus"], client: hello, caps: m.extensions.caps)), encoding: .utf8)!
-        XCTAssertTrue(with.contains(#""caps":["x.tether.echo\/1"]"#) || with.contains(#""caps":["x.tether.echo/1"]"#), with)
+        XCTAssertTrue((with.contains(#""caps":["x.tether.echo\/1","x.tether.telemetry\/1"]"#) || with.contains(#""caps":["x.tether.echo/1","x.tether.telemetry/1"]"#)), with)
         let without = String(data: try e.encode(SyncBodyV1(sms: 1, calls: 2, contacts: "v", codecs: ["opus"], client: hello, caps: nil)), encoding: .utf8)!
         XCTAssertFalse(without.contains("caps"))
+    }
+
+    func testTelemetryExtensionRoutesThroughAppModel() {
+        feed(m, raw(MsgType.status, "{\(minimalStatus),\"caps\":[\"x.tether.telemetry/1\"]}"))
+        feed(m, raw(Ext.telemetry, #"{"seq":1,"ts":1763800000000,"bat":73,"chg":true,"hs":false,"vpn":true,"hlp":"alive"}"#))
+        XCTAssertEqual(m.telemetryState?.bat, 73)
+        XCTAssertEqual(m.telemetryState?.vpn, true)
     }
 }

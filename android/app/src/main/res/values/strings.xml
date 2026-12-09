@@ -350,4 +350,19 @@
     <string name="fix_not_for">This phone\'s audio configuration has no route for your iPhone\'s voice into calls, and its audio files are not the kind Tether can change: %1$s</string>
     <string name="fix_no_root">This phone\'s audio configuration has no route for your iPhone\'s voice into calls: the other side hears this phone\'s own microphone. Rooted with Magisk (Shell allowed), Tether can add the route.</string>
     <string name="fix_no_magisk">This phone\'s audio configuration has no route for your iPhone\'s voice into calls. Tether can add one only with Magisk.</string>
+    <string name="ui_helper_reboot_title">Helper stopped after reboot</string>
+    <string name="ui_helper_reboot_body">This phone restarted, so the uid 2000 call-audio helper is offline. Re-arm it once Wi-Fi or TCP debugging is ready.</string>
+    <string name="ui_helper_rearm">Re-arm helper</string>
+    <string name="ui_helper_rearming">Starting call-audio helper…</string>
+    <string name="ui_eco_active_title">Emergency battery saver active</string>
+    <string name="ui_eco_active_body">Hotspot was turned off at %1$d%% to keep calls and OTPs alive over BLE.</string>
+    <string name="ui_eco_restore_title">Hotspot ready to restore</string>
+    <string name="ui_eco_restore_body">Battery is charging (%1$d%%). Tap to turn Wi-Fi hotspot back on.</string>
+    <string name="ui_eco_restore">Restore hotspot</string>
+    <string name="ui_eco_title">Emergency battery saver</string>
+    <string name="ui_eco_enable">Turn off hotspot when battery is low</string>
+    <string name="ui_eco_enable_sub">Enters BLE-only survival mode to keep calls and OTP SMS working.</string>
+    <string name="ui_eco_threshold">Trigger at %1$d%% (restores above %2$d%%)</string>
+    <string name="ui_eco_auto_restore">Auto-restore when charging</string>
+    <string name="ui_eco_auto_restore_sub">Turns hotspot back on automatically above threshold + 5%%.</string>
 </resources>

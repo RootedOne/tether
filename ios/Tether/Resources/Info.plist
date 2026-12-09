@@ -41,6 +41,10 @@
 	<true/>
 	<key>TetherCommunicationNotifications</key>
 	<string>$(TETHER_COMM_NOTIFICATIONS)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>TetherLiveActivitiesEnabled</key>
+	<string>$(TETHER_ENABLE_LIVE_ACTIVITIES)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Tether connects to your Android phone over Bluetooth to bring its calls and messages to this iPhone.</string>
 	<key>NSContactsUsageDescription</key>

@@ -70,11 +70,13 @@
       "client": [
         {"file": "android/client/src/test/java/app/tether/client/ScheduleTest.kt", "tests": ["scheduledThenListedByThePhone"]},
         {"file": "android/client/src/test/java/app/tether/client/ClientMessagesTest.kt", "tests": ["schedulingTakesTheDraftAndRefusesEmptyTexts"]}
-      ]
+      ],
+      "ios": [{"file": "ios/TetherTests/AppModelSendTests.swift", "tests": ["testScheduleAndUnscheduleSms"]}]
     },
     "sms.unschedule": {
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubTextsTest.kt", "tests": ["scheduledTextsAreKeptListedToEveryClientAndUnscheduled"]}],
-      "client": [{"file": "android/client/src/test/java/app/tether/client/ClientMessagesTest.kt", "tests": ["unscheduleTakesItOffAndNeedsTheLink"]}]
+      "client": [{"file": "android/client/src/test/java/app/tether/client/ClientMessagesTest.kt", "tests": ["unscheduleTakesItOffAndNeedsTheLink"]}],
+      "ios": [{"file": "ios/TetherTests/AppModelSendTests.swift", "tests": ["testScheduleAndUnscheduleSms"]}]
     },
     "sms.scheduled": {
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubTextsTest.kt", "tests": ["scheduledTextsAreKeptListedToEveryClientAndUnscheduled"]}],
@@ -82,7 +84,7 @@
         {"file": "android/client/src/test/java/app/tether/client/ScheduleTest.kt", "tests": ["scheduledThenListedByThePhone"]},
         {"file": "android/client/src/test/java/app/tether/client/ClientMessagesTest.kt", "tests": ["aRefusedScheduleSaysWhyAndThePhonesListWins"]}
       ],
-      "ios": [{"file": "ios/TetherTests/AppModelReceivedTests.swift", "tests": ["testSmsScheduledIgnoredByThisApp"]}]
+      "ios": [{"file": "ios/TetherTests/AppModelReceivedTests.swift", "tests": ["testSmsScheduledUpdatesListAndSurfacesError"]}]
     },
     "contacts.batch": {
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubSyncTest.kt", "tests": ["fullSyncSendsEverythingInOrderAndNamesTheClient", "incrementalSyncSendsOnlyNewerRowsAndContactsOnlyWhenChanged"]}],

@@ -14,13 +14,26 @@ struct MessagesView: View {
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<Int64> = []
     @State private var unreadOnly = false
+    @State private var category: SmsCategory = .all
+    @State private var showStarred = false
+    @State private var showScheduled = false
     @State private var confirmDeleteSelected = false
     /// "Read All" from the row at the top of the list: asks first (it marks the texts read on the Android phone too).
     @State private var confirmReadAll = false
 
     private var selecting: Bool { editMode.isEditing }
     private var visibleConversations: [Conversation] {
-        unreadOnly ? model.conversations.filter { $0.unread > 0 } : model.conversations
+        _ = model.smsAnalysisRevision
+        var list = model.conversations
+        if unreadOnly { list = list.filter { $0.unread > 0 } }
+        if category != .all {
+            list = list.filter {
+                let c = model.analysis(for: $0.last)?.category
+                    ?? SmsClassifier.analyze(sender: $0.last.addr, body: $0.last.body).category
+                return c == category
+            }
+        }
+        return list
     }
     /// Only conversations that are still on screen are acted on: one deleted or filtered out meanwhile is not.
     private var selected: [Conversation] { visibleConversations.filter { selection.contains($0.thread) } }
@@ -97,6 +110,27 @@ struct MessagesView: View {
                         .accessibilityIdentifier("searchHit.\(m.id)")
                     }
                 } else {
+                    if !selecting && !model.conversations.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(SmsCategory.allCases, id: \.self) { cat in
+                                    Button {
+                                        category = cat
+                                    } label: {
+                                        Text(cat.titleKey)
+                                            .font(.caption.weight(.semibold))
+                                            .padding(.horizontal, 12).padding(.vertical, 6)
+                                            .background(category == cat ? Color("AccentColor") : Color(.tertiarySystemFill), in: Capsule())
+                                            .foregroundStyle(category == cat ? Color.white : Color.primary)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("messages.filter.\(cat.rawValue)")
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .listRowSeparator(.hidden)
+                    }
                     // Many unread texts (an SMS app's backlog): Read All in plain sight, not only in the Edit menu.
                     if !selecting && model.unreadTotal > 0 {
                         HStack {
@@ -135,8 +169,8 @@ struct MessagesView: View {
                     EmptyStateView(model.syncing ? "Syncing…" : "No messages",
                                            systemImage: "message",
                                            description: Text(model.isPaired ? "" : "Pair with your Android phone in the Link tab."))
-                } else if unreadOnly && visibleConversations.isEmpty && search.isEmpty {
-                    EmptyStateView("No Unread Messages", systemImage: "envelope.open")
+                } else if (unreadOnly || category != .all) && visibleConversations.isEmpty && search.isEmpty {
+                    EmptyStateView(unreadOnly ? "No Unread Messages" : "No Matching Messages", systemImage: "envelope.open")
                 }
             }
             .confirmationDialog("Mark all as read?", isPresented: $confirmReadAll, titleVisibility: .visible) {
@@ -194,6 +228,18 @@ struct MessagesView: View {
                                 Label("All Messages", systemImage: "message").tag(false)
                                 Label("Unread", systemImage: "message.badge").tag(true)
                             }
+                            Divider()
+                            Button { showStarred = true } label: {
+                                Label("Starred Messages", systemImage: "star")
+                            }
+                            .accessibilityIdentifier("messages.starred")
+                            Button { showScheduled = true } label: {
+                                Label("Scheduled Messages", systemImage: "clock")
+                            }
+                            .accessibilityIdentifier("messages.scheduled")
+                            Toggle(isOn: Binding(get: { model.autoMuteAds }, set: { model.setAutoMuteAds($0) })) {
+                                Label("Mute promotional ads", systemImage: "megaphone.slash")
+                            }
                         } label: { Text("Edit") }
                         .accessibilityIdentifier("messages.edit")
                     }
@@ -227,6 +273,8 @@ struct MessagesView: View {
                 }
             }
             .navigationDestination(for: Int64.self) { ThreadView(thread: $0) }
+            .navigationDestination(isPresented: $showStarred) { StarredMessagesView() }
+            .navigationDestination(isPresented: $showScheduled) { ScheduledMessagesView() }
             .sheet(isPresented: $composing, onDismiss: { composeTo = "" }) {
                 ComposeView(initialTo: composeTo) { thread in
                     composing = false
@@ -316,6 +364,7 @@ struct ThreadView: View {
     @State private var confirmDeletePicked = false
     @State private var selectingText: Sms?
     @State private var forwarding: ForwardDraft?
+    @State private var scheduling = false
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
 
@@ -463,9 +512,39 @@ struct ThreadView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if selecting { selectionBar(chosen) } else {
-                ThreadComposer(address: address, focused: $focused,
-                               sub: Binding(get: { sub }, set: { sub = $0; model.setPreferredSim($0, for: address) }))
+                VStack(spacing: 0) {
+                    let queued = model.scheduledSms.filter { PhoneNumber.matchKey($0.to) == PhoneNumber.matchKey(address) }
+                    if !queued.isEmpty {
+                        VStack(spacing: 6) {
+                            ForEach(queued, id: \.id) { item in
+                                HStack(spacing: 8) {
+                                    Image(systemName: item.err != nil ? "exclamationmark.triangle.fill" : "clock")
+                                        .font(.caption)
+                                        .foregroundStyle(item.err != nil ? Color.orange : Color("AccentColor"))
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(item.body).font(.caption).lineLimit(1)
+                                        Text(Date(millis: item.at).formatted(date: .abbreviated, time: .shortened))
+                                            .font(.caption2)
+                                            .foregroundStyle(item.err != nil ? .orange : .secondary)
+                                    }
+                                    Spacer()
+                                    Button("Cancel") { model.unscheduleSms(id: item.id) }
+                                        .font(.caption.weight(.semibold))
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Color(.secondarySystemBackground))
+                            }
+                        }
+                    }
+                    ThreadComposer(address: address, focused: $focused,
+                                   sub: Binding(get: { sub }, set: { sub = $0; model.setPreferredSim($0, for: address) }),
+                                   onSchedule: model.status?.tools?.schedule == true ? { scheduling = true } : nil)
+                }
             }
+        }
+        .sheet(isPresented: $scheduling) {
+            ScheduleSmsSheet(initialTo: address, initialBody: model.draft(for: address), sub: sub)
+                .environment(\.appModel, AppModel.shared)
         }
         .navigationBarBackButtonHidden(selecting)
         // Like Messages: no tab bar inside a conversation (it sat under the composer and the keyboard).
@@ -723,15 +802,27 @@ struct Bubble: View {
                 if !mine { Spacer(minLength: 60) }
             }
             // One-time code: a one-tap copy button under the bubble, as Messages does.
-            if message.incoming, let code = rich.parsed.code {
+            let _ = model.smsAnalysisRevision
+            if message.incoming, let code = model.analysis(for: message)?.otpCode ?? rich.parsed.code {
                 Button { copy(code) } label: {
-                    Label("Copy code \(code)", systemImage: "doc.on.doc")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Color(.tertiarySystemFill), in: Capsule())
+                    HStack(spacing: 5) {
+                        Image(systemName: "doc.on.doc")
+                        Text("Copy code")
+                        Text(code).environment(\.layoutDirection, .leftToRight)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Color(.tertiarySystemFill), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(.leading, 8)
+            }
+            if model.isStarred(message.id) {
+                Image(systemName: "star.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 8)
+                    .accessibilityLabel(Text("Starred"))
             }
         }
         .padding(.horizontal, 4)
@@ -786,8 +877,12 @@ struct Bubble: View {
     }
 
     @ViewBuilder private func menu(_ p: ParsedMessage) -> some View {
+        let starred = model.isStarred(message.id)
         Button { UIPasteboard.general.string = message.body } label: { Label("Copy", systemImage: "doc.on.doc") }
             .onAppear { hideKeyboard() }
+        Button { model.toggleStar(message.id) } label: {
+            Label(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star")
+        }
         if canReact {
             Button { withAnimation { reactionBar = true } } label: { Label("React", systemImage: "face.smiling") }
         }
@@ -1029,6 +1124,7 @@ struct ThreadComposer: View {
     let address: String
     var focused: FocusState<Bool>.Binding
     @Binding var sub: Int?
+    var onSchedule: (() -> Void)? = nil
     @State private var text = ""
 
     private var canSend: Bool {
@@ -1041,6 +1137,19 @@ struct ThreadComposer: View {
         HStack(alignment: .bottom, spacing: 8) {
             SimPicker(sub: $sub)
                 .padding(.bottom, 3)
+            if let onSchedule, model.linkState.isConnected, !address.isEmpty {
+                Button {
+                    model.setDraft(text, for: address)
+                    onSchedule()
+                } label: {
+                    Image(systemName: "clock")
+                        .font(.system(size: 18))
+                        .foregroundStyle(.secondary)
+                        .padding(6)
+                }
+                .accessibilityLabel(Text("Schedule message"))
+                .accessibilityIdentifier("thread.schedule")
+            }
             HStack(alignment: .bottom, spacing: 4) {
                 TextField("Text Message · SMS", text: $text, axis: .vertical)
                     .lineLimit(1...6)
@@ -1066,5 +1175,180 @@ struct ThreadComposer: View {
         .background(.bar)
         .onAppear { text = model.draft(for: address) }
         .onDisappear { model.setDraft(text, for: address) }
+    }
+}
+
+private extension SmsCategory {
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .all: return "All"
+        case .personal: return "Personal"
+        case .banking: return "Banks"
+        case .otp: return "OTP"
+        case .ads: return "Ads"
+        }
+    }
+}
+
+struct StarredMessagesView: View {
+    @Environment(\.appModel) private var model
+
+    var body: some View { WithPerceptionTracking { bodyContent } }
+
+    @ViewBuilder private var bodyContent: some View {
+        let starred = model.data.sms.filter { model.isStarred($0.id) }.sorted { $0.date > $1.date }
+        List {
+            ForEach(starred) { m in
+                NavigationLink(value: m.thread) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(model.displayName(m.addr)).font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text(Date(millis: m.date).formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(MessageText.plain(m.body))
+                            .font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                    }
+                    .padding(.vertical, 2)
+                }
+                .swipeActions {
+                    Button { model.toggleStar(m.id) } label: { Label("Unstar", systemImage: "star.slash") }
+                        .tint(.orange)
+                }
+            }
+        }
+        .overlay {
+            if starred.isEmpty {
+                EmptyStateView("No Starred Messages", systemImage: "star",
+                               description: Text("Long-press any message bubble to star it."))
+            }
+        }
+        .navigationTitle("Starred Messages")
+    }
+}
+
+struct ScheduledMessagesView: View {
+    @Environment(\.appModel) private var model
+    @State private var composing = false
+
+    var body: some View { WithPerceptionTracking { bodyContent } }
+
+    @ViewBuilder private var bodyContent: some View {
+        List {
+            if let err = model.scheduledSmsError {
+                Section {
+                    Label(err, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+            }
+            ForEach(model.scheduledSms, id: \.id) { item in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(model.displayName(item.to)).font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Text(Date(millis: item.at).formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(item.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                    if let err = item.err {
+                        Text(err).font(.caption).foregroundStyle(.orange)
+                    }
+                }
+                .swipeActions {
+                    Button("Cancel", role: .destructive) { model.unscheduleSms(id: item.id) }
+                }
+            }
+        }
+        .overlay {
+            if model.scheduledSms.isEmpty {
+                EmptyStateView("No Scheduled Messages", systemImage: "clock",
+                               description: Text("Tap the clock in any conversation to schedule an SMS."))
+            }
+        }
+        .navigationTitle("Scheduled Messages")
+        .toolbar {
+            if model.status?.tools?.schedule == true && model.linkState.isConnected {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { composing = true } label: { Image(systemName: "plus") }
+                }
+            }
+        }
+        .sheet(isPresented: $composing) {
+            ScheduleSmsSheet(initialTo: "", initialBody: "", sub: nil)
+                .environment(\.appModel, AppModel.shared)
+        }
+    }
+}
+
+struct ScheduleSmsSheet: View {
+    @Environment(\.appModel) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var to: String
+    @State private var text: String
+    @State private var sub: Int?
+    @State private var at: Date = Date().addingTimeInterval(3600)
+
+    init(initialTo: String, initialBody: String, sub: Int?) {
+        _to = State(initialValue: initialTo)
+        _text = State(initialValue: initialBody)
+        _sub = State(initialValue: sub)
+    }
+
+    var body: some View { WithPerceptionTracking { bodyContent } }
+
+    @ViewBuilder private var bodyContent: some View {
+        NavigationStack {
+            Form {
+                if to.isEmpty {
+                    TextField("Phone number", text: $to)
+                        .keyboardType(.phonePad)
+                        .environment(\.layoutDirection, .leftToRight)
+                } else {
+                    LabeledContent("To", value: model.displayName(to))
+                }
+                if model.sims.count > 1 {
+                    Picker("SIM", selection: Binding(get: { sub ?? -1 }, set: { sub = $0 == -1 ? nil : $0 })) {
+                        Text("Phone's default").tag(-1)
+                        ForEach(model.sims) { s in
+                            Text("SIM \(s.slot + 1) · \(s.name)").tag(s.sub)
+                        }
+                    }
+                }
+                Section("Message") {
+                    TextField("Text Message · SMS", text: $text, axis: .vertical).lineLimit(3...8)
+                }
+                Section("Send at") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(ScheduleTimes.presets()) { preset in
+                                Button(LocalizedStringKey(preset.titleKey)) { at = preset.date }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                            }
+                        }
+                    }
+                    DatePicker("Time", selection: $at, in: Date().addingTimeInterval(60)...)
+                }
+                if let err = model.scheduledSmsError {
+                    Text(err).font(.footnote).foregroundStyle(.red)
+                }
+            }
+            .navigationTitle("Schedule message")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Schedule") {
+                        model.scheduleSms(to: to, body: text, at: at, sub: sub)
+                        if model.scheduledSmsError == nil {
+                            if !to.isEmpty { model.setDraft("", for: to) }
+                            dismiss()
+                        }
+                    }
+                    .disabled(ScheduleValidator.validate(to: to, body: text, at: at, pendingCount: model.scheduledSms.count) != nil)
+                }
+            }
+        }
     }
 }

@@ -1,0 +1,92 @@
+package app.tether.link
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EmergencyBatterySaverTest {
+    @Test fun entersSurvivalModeAtThresholdWhenDischargingAndRestoresWithHysteresis() {
+        val cfg = EmergencyBatterySaver.Config(enabled = true, thresholdPct = 15, autoRestore = true)
+        var st = EmergencyBatterySaver.State()
+
+        // 16% while discharging: stays inactive
+        var res = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 16, charging = false, hotspotCurrentlyOn = true)
+        st = res.first
+        assertEquals(EmergencyBatterySaver.Action.NONE, res.second)
+        assertFalse(st.active)
+
+        // 15% while charging: does not enter survival mode
+        res = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 15, charging = true, hotspotCurrentlyOn = true)
+        st = res.first
+        assertEquals(EmergencyBatterySaver.Action.NONE, res.second)
+        assertFalse(st.active)
+
+        // 15% while discharging: enters survival mode & remembers hotspot was on
+        res = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 15, charging = false, hotspotCurrentlyOn = true)
+        st = res.first
+        assertEquals(EmergencyBatterySaver.Action.ENTER_SURVIVAL, res.second)
+        assertTrue(st.active)
+        assertTrue(st.restoreHotspotOnExit)
+
+        // Charging at 15%..19% (inside 15 + 5% hysteresis window): remains in survival mode
+        for (pct in 15..19) {
+            res = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = pct, charging = true, hotspotCurrentlyOn = false)
+            st = res.first
+            assertEquals("pct=$pct must stay inside hysteresis", EmergencyBatterySaver.Action.NONE, res.second)
+            assertTrue(st.active)
+        }
+
+        // Charging reaches 20% (threshold + 5%): auto-restores
+        res = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 20, charging = true, hotspotCurrentlyOn = false)
+        st = res.first
+        assertEquals(EmergencyBatterySaver.Action.AUTO_RESTORE, res.second)
+        assertFalse(st.active)
+    }
+
+    @Test fun offersOneTapRestoreWhenAutoRestoreDisabled() {
+        val cfg = EmergencyBatterySaver.Config(enabled = true, thresholdPct = 20, autoRestore = false)
+        var st = EmergencyBatterySaver.State()
+
+        val enter = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 18, charging = false, hotspotCurrentlyOn = true)
+        st = enter.first
+        assertEquals(EmergencyBatterySaver.Action.ENTER_SURVIVAL, enter.second)
+
+        val offer = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 25, charging = true, hotspotCurrentlyOn = false)
+        st = offer.first
+        assertEquals(EmergencyBatterySaver.Action.OFFER_RESTORE, offer.second)
+        assertTrue(st.active)
+        assertTrue(st.restoreOffered)
+
+        // Second tick while still plugged does not repeat OFFER_RESTORE
+        val repeat = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 26, charging = true, hotspotCurrentlyOn = false)
+        assertEquals(EmergencyBatterySaver.Action.NONE, repeat.second)
+
+        // Unplugging clears restoreOffered
+        val unplugged = EmergencyBatterySaver.evaluate(cfg, repeat.first, batteryPct = 25, charging = false, hotspotCurrentlyOn = false)
+        assertFalse(unplugged.first.restoreOffered)
+    }
+
+    @Test fun manualOverrideSuppressesImmediateRetriggerUntilAboveHysteresis() {
+        val cfg = EmergencyBatterySaver.Config(enabled = true, thresholdPct = 15, autoRestore = true)
+        val entered = EmergencyBatterySaver.evaluate(cfg, EmergencyBatterySaver.State(), 12, charging = false, hotspotCurrentlyOn = true).first
+        var st = EmergencyBatterySaver.onManualHotspotEnable(entered)
+        assertFalse(st.active)
+        assertTrue(st.suppressedUntilAbove)
+
+        // Still discharging at 12% or 19%: stays suppressed so user isn't fought immediately
+        for (pct in listOf(12, 15, 19)) {
+            val res = EmergencyBatterySaver.evaluate(cfg, st, pct, charging = false, hotspotCurrentlyOn = true)
+            st = res.first
+            assertEquals(EmergencyBatterySaver.Action.NONE, res.second)
+            assertFalse(st.active)
+        }
+
+        // Climbs to >= 20%, clearing suppression, then drops back to 15% -> triggers again
+        st = EmergencyBatterySaver.evaluate(cfg, st, 20, charging = false, hotspotCurrentlyOn = true).first
+        assertFalse(st.suppressedUntilAbove)
+        val retrigger = EmergencyBatterySaver.evaluate(cfg, st, 15, charging = false, hotspotCurrentlyOn = true)
+        assertEquals(EmergencyBatterySaver.Action.ENTER_SURVIVAL, retrigger.second)
+        assertTrue(retrigger.first.active)
+    }
+}

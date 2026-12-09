@@ -1,0 +1,43 @@
+{
+  "t": "x.tether.telemetry.delta",
+  "dir": "phone-to-client",
+  "variants": {
+    "delta": {
+      "seq": 2,
+      "ts": 1763800006000,
+      "sims": [
+        {
+          "sl": 0,
+          "sg": 2,
+          "cr": "همراه اول",
+          "nt": "5G",
+          "sv": "in"
+        },
+        {
+          "sl": 1,
+          "sg": 3,
+          "cr": "Irancell",
+          "nt": "LTE",
+          "sv": "in"
+        }
+      ],
+      "bat": 81
+    },
+    "urgent": {
+      "seq": 3,
+      "ts": 1763800009000,
+      "hlp": "dead_after_reboot",
+      "urg": true
+    },
+    "minimal": {
+      "seq": 4,
+      "ts": 1763800015000
+    },
+    "unknown": {
+      "seq": 5,
+      "ts": 1763800020000,
+      "chg": true,
+      "futureField": "ignored"
+    }
+  }
+}

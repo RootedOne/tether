@@ -82,6 +82,9 @@ object Ext {
     const val ERR_FAILED = "failed"
     /** The built-in diagnostics extension (§7.9). */
     const val ECHO = "x.tether.echo"
+    /** The built-in delta telemetry extension (§7.10). */
+    const val TELEMETRY = "x.tether.telemetry"
+    const val TELEMETRY_DELTA = "x.tether.telemetry.delta"
 }
 
 data class Sms(val id: Long, val thread: Long, val addr: String, val body: String, val date: Long,

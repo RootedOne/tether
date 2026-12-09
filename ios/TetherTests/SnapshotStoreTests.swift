@@ -76,7 +76,7 @@ final class SnapshotStoreTests: XCTestCase {
     func testFullSnapshotSaveAndLoad() throws {
         XCTAssertEqual(Mirror(reflecting: Snapshot()).children.compactMap(\.label).sorted(),
                        ["contacts", "contactsVersion", "drafts", "firstCallChecks", "lastStatus", "lists", "outbox", "readUpTo",
-                        "recents", "recentsSeenUpTo", "sms", "smsSyncedUpTo", "textSim", "threadSim"], "a new saved field: add it to this test")
+                        "recents", "recentsSeenUpTo", "scheduledSms", "sms", "smsSyncedUpTo", "starredSms", "textSim", "threadSim"], "a new saved field: add it to this test")
         var s = Snapshot()
         s.sms = [sms(5, thread: 1, read: true, date: 1_763_800_000_000, body: "Hi *there* 123456", sub: 3),
                  sms(6, thread: 2, incoming: false, read: true, date: 1_763_800_060_000, body: "سلام", sub: nil),
@@ -101,6 +101,8 @@ final class SnapshotStoreTests: XCTestCase {
         s.smsSyncedUpTo = 6
         s.outbox = [OutboxItem(to: "+10000000004", body: "sending", sub: 2, placeholder: -1_763_800_120_000)]
         s.recentsSeenUpTo = 201
+        s.starredSms = [5, 6]
+        s.scheduledSms = [SmsScheduled.Item(id: "sched-1", to: "+10000000004", body: "later", at: 1_763_900_000_000, sub: 2, err: nil)]
 
         let url = tempDir().appendingPathComponent("tether-data.json")
         SnapshotStore(url: url).saveNow(s)
@@ -121,6 +123,8 @@ final class SnapshotStoreTests: XCTestCase {
         XCTAssertEqual(b.outbox?.first?.to, "+10000000004"); XCTAssertEqual(b.outbox?.first?.body, "sending")
         XCTAssertEqual(b.outbox?.first?.sub, 2); XCTAssertEqual(b.outbox?.first?.placeholder, -1_763_800_120_000)
         XCTAssertEqual(b.recentsSeenUpTo, 201)
+        XCTAssertEqual(b.starredSms, [5, 6])
+        XCTAssertEqual(b.scheduledSms, s.scheduledSms)
     }
 
     /// The first-call-sync marker (Int64.max, saved while a first sync is cut off) survives a relaunch.

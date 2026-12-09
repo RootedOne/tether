@@ -81,6 +81,10 @@ struct Snapshot: Codable {
     var outbox: [OutboxItem]?
     /// Newest call-log id seen in Recents (missed-call badge).
     var recentsSeenUpTo: Int64?
+    /// Starred message ids (local iOS bookmarks).
+    var starredSms: [Int64]?
+    /// Last known list of scheduled messages on the Android phone.
+    var scheduledSms: [SmsScheduled.Item]?
 }
 
 struct OutboxItem: Codable { var to: String; var body: String; var sub: Int?; var placeholder: Int64 }

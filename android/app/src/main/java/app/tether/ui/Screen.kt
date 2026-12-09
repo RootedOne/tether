@@ -23,6 +23,7 @@ import app.tether.R
 import app.tether.link.LinkLog
 import app.tether.adb.ConnectOrder
 import app.tether.adb.Adb
+import app.tether.core.ext.HelperHealthState
 import app.tether.TetherApp
 import app.tether.update.Updater
 
@@ -298,7 +299,28 @@ abstract class Screen : Activity() {
         if (h.optBoolean("stopsOnUnplug")) out += Problem(R.drawable.ic_ui_warning, getString(R.string.ui_unplug_title), getString(R.string.helper_stops_on_unplug))
         // A call-forwarding mode that may be left on with nothing able to switch it off.
         if (app.hub.audio.callFwdNotice && !helperRunning()) out += Problem(R.drawable.ic_ui_warning, getString(R.string.ui_callfwd_title), getString(R.string.ui_callfwd_body))
+        if (app.hub.helperHealth() == HelperHealthState.DEAD_AFTER_REBOOT) {
+            out += Problem(
+                R.drawable.ic_ui_warning,
+                getString(R.string.ui_helper_reboot_title),
+                getString(R.string.ui_helper_reboot_body),
+                getString(R.string.ui_helper_rearm),
+            ) { rearmHelper() }
+        }
         return out
+    }
+
+    protected fun rearmHelper() {
+        android.widget.Toast.makeText(this, R.string.ui_helper_rearming, android.widget.Toast.LENGTH_SHORT).show()
+        Thread({
+            if (Adb.hasSecureSettings(this)) Adb.enableWirelessDebugging(this)
+            val err = app.hub.helper.ensureRunning()
+            app.hub.refresh()
+            main.post {
+                if (err != null) startActivity(Intent(this, HelpActivity::class.java))
+                if (!isFinishing) render()
+            }
+        }, "rearm-helper").start()
     }
 
     class Problem(val icon: Int, val title: String, val body: String, val action: String? = null, val onAction: (() -> Unit)? = null)

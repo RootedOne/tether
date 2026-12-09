@@ -152,6 +152,22 @@ class MainActivity : Screen() {
             runCatching { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
         }
         showProblems()
+        val eco = app.hub.ecoState
+        if (eco.restoreOffered) {
+            val pct = readBatteryPct()
+            banner(R.drawable.ic_ui_battery_full, getString(R.string.ui_eco_restore_title),
+                getString(R.string.ui_eco_restore_body, pct), getString(R.string.ui_eco_restore)) {
+                app.hub.restoreFromBatterySaver()
+                render()
+            }
+        } else if (eco.active) {
+            val th = app.hub.ecoConfig().clampedThreshold
+            banner(R.drawable.ic_ui_battery_full, getString(R.string.ui_eco_active_title),
+                getString(R.string.ui_eco_active_body, th), getString(R.string.ui_eco_restore)) {
+                app.hub.restoreFromBatterySaver()
+                render()
+            }
+        }
         // The phone's own dial pad and recent calls, for when no client is near.
         val phone = card()
         row(phone, R.drawable.ic_ui_dialpad, Tone.ACCENT, getString(R.string.main_phone), getString(R.string.ui_main_phone_sub),
@@ -242,7 +258,7 @@ class MainActivity : Screen() {
                 if (service) sim.optInt("signal") else null)
         }
         val bat = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-        val level = bat?.let { it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 0) * 100 / maxOf(1, it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)) } ?: 0
+        val level = readBatteryPct(bat)
         val plugged = (bat?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         cells += cell(getString(R.string.ui_battery), java.text.NumberFormat.getPercentInstance().format(level / 100.0),
             getString(if (plugged) R.string.ui_charging else R.string.ui_not_charging), if (plugged || level > 30) Tone.OK else Tone.WARN, null)
@@ -337,6 +353,13 @@ class MainActivity : Screen() {
         render()
         if (held) app.hub.refresh()
     }
+
+    private fun readBatteryPct(
+        bat: Intent? = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)),
+    ): Int = bat?.let {
+        it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 0) * 100 /
+            maxOf(1, it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100))
+    }?.coerceIn(0, 100) ?: 0
 
     private companion object {
         const val REQUEST_DIALER_ROLE = 2

@@ -238,10 +238,12 @@ final class CallController: NSObject {
     // MARK: CallKit
 
     private func reportIncoming(_ uuid: UUID, _ update: CXCallUpdate, then: @escaping @MainActor () -> Void) {
+        model.liveActivity.setCallKitActivating(true)
         provider.reportNewIncomingCall(with: uuid, update: update) { error in
             LinkJournal.shared.add("CallKit incoming report: \(error.map { "\($0)" } ?? "ok")")
             Task { @MainActor in
                 guard let error else { then(); return }
+                self.model.liveActivity.setCallKitActivating(false)
                 NSLog("[calls] report incoming failed: %@", "\(error)")
                 // CallKit refused it (Focus filter, too many calls…): forget the binding, so that if the call is
                 // answered on the Android phone it shows up here as a started call with audio instead of a half-bound one.
@@ -622,8 +624,10 @@ final class CallController: NSObject {
         #endif
         let action = CXStartCallAction(call: uuid, handle: CXHandle(type: .phoneNumber, value: clean))
         action.contactIdentifier = model.name(for: clean)
+        model.liveActivity.setCallKitActivating(true)
         request(action) { error in
             NSLog("[calls] start failed: %@", "\(error)")
+            self.model.liveActivity.setCallKitActivating(false)
             self.model.callScreen = nil; self.model.lastError = String(localized: "Call failed")
         }
     }
@@ -755,12 +759,14 @@ extension CallController {
     func sessionDidActivate() {
         LinkJournal.shared.add("audio session activated")
         audioSessionActive = true
+        model.liveActivity.setCallKitActivating(false)
         applySpeaker()   // a speaker choice made while connecting; a headset or car keeps the call
         model.audio.sessionActivated()
     }
 
     func sessionDidDeactivate() {
         audioSessionActive = false
+        model.liveActivity.setCallKitActivating(false)
         model.audio.sessionDeactivated()
     }
 
@@ -778,6 +784,7 @@ extension CallController {
 
     func performAnswer(_ uuid: UUID) {
         answeredHere.insert(uuid)
+        model.liveActivity.setCallKitActivating(true)
         CallAudio.configureSession()
         Microphone.checkForCall("answer")
         if mirrored.remove(uuid) == nil, let cid = cids[uuid] {
@@ -788,6 +795,7 @@ extension CallController {
     }
 
     func performEnd(_ uuid: UUID) {
+        model.liveActivity.setCallKitActivating(false)
         if toneCall?.uuid == uuid {
             // Ended during its busy tone: the Android phone's call is already over; CallKit ends this one now.
             finishEndTone(reportEnd: false)

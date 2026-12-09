@@ -13,6 +13,7 @@ import android.widget.RadioButton
 import android.widget.Switch
 import app.tether.R
 import app.tether.adb.Adb
+import app.tether.adb.HelperHealth
 import app.tether.helper.MicPath
 import app.tether.link.Hub
 import app.tether.screens.PhoneFixture.app
@@ -298,5 +299,24 @@ class PhoneMainScreenTest {
         @Suppress("DEPRECATION") assertNotNull("as a file", send.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM))
         report(help).getButton(AlertDialog.BUTTON_NEUTRAL).performClick(); Screens.idle()
         assertTrue(app.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.isNotEmpty())
+    }
+
+    @Test fun rebootHelperWarningAndBatterySaverBannerShowAndRestore() {
+        app.prefs.edit()
+            .putBoolean("adb_paired", true)
+            .putBoolean(HelperHealth.PREF_DEAD_AFTER_REBOOT, true)
+            .apply()
+        val home = openHome()
+        assertTrue(texts(home).toString(), has(home, s(R.string.ui_helper_reboot_title)))
+        assertTrue(texts(home).toString(), has(home, s(R.string.ui_helper_rearm)))
+
+        // Simulate Emergency Battery Saver active at threshold
+        app.hub.onBatteryChanged(14, charging = false)
+        Screens.settle { app.hub.ecoState.active }
+        c.pause(); c.resume(); Screens.idle()
+        assertTrue(texts(home).toString(), has(home, s(R.string.ui_eco_active_title)))
+        assertTrue(texts(home).toString(), has(home, s(R.string.ui_eco_restore)))
+        tap(home, s(R.string.ui_eco_restore))
+        Screens.settle { !app.hub.ecoState.active }
     }
 }

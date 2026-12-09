@@ -27,7 +27,10 @@ targets:
     platform: iOS
     sources:
       - path: Tether
+      - path: TetherShared
     dependencies:
+      - target: TetherWidget
+        embed: true
       - package: TetherCore
         product: TetherCore
       - package: Perception
@@ -49,6 +52,52 @@ targets:
         # these defaults (no entitlement) when the signing service refuses it.
         TETHER_ENTITLEMENTS: ""
         TETHER_COMM_NOTIFICATIONS: "NO"
+        CODE_SIGN_ENTITLEMENTS: $(TETHER_ENTITLEMENTS)
+  TetherWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.1"
+    sources:
+      - path: TetherWidget
+      - path: TetherShared
+    configFiles:
+      Debug: Config/Tether.xcconfig
+      Release: Config/Tether.xcconfig
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        PRODUCT_BUNDLE_IDENTIFIER: $(TETHER_BUNDLE_ID).widget
+        INFOPLIST_FILE: TetherWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_ENTITLEMENTS: $(TETHER_WIDGET_ENTITLEMENTS)
+  # Single-App-ID variant for free Apple IDs (SideStore/AltStore) when hitting the 3-App-ID limit.
+  TetherNoWidget:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tether
+      - path: TetherShared
+    dependencies:
+      - package: TetherCore
+        product: TetherCore
+      - package: Perception
+        product: Perception
+    configFiles:
+      Debug: Config/Tether.xcconfig
+      Release: Config/Tether.xcconfig
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: Tether/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SUPPORTS_MACCATALYST: NO
+        TETHER_ENTITLEMENTS: ""
+        TETHER_COMM_NOTIFICATIONS: "NO"
+        TETHER_ENABLE_LIVE_ACTIVITIES: "NO"
         CODE_SIGN_ENTITLEMENTS: $(TETHER_ENTITLEMENTS)
   TetherTests:
     type: bundle.unit-test
@@ -94,6 +143,12 @@ schemes:
         - TetherTests
       # The protocol / crypto / framing tests live in the TetherCore package:
       #   cd ios/TetherCore && ./test.sh   (or open Package.swift in Xcode and press ⌘U)
+  Tether-NoWidget:
+    build:
+      targets:
+        TetherNoWidget: all
+    run:
+      config: Debug
   # The UI tests on their own (a minute or three): tools/test-all.sh and CI run them after the unit tests.
   TetherUI:
     build:

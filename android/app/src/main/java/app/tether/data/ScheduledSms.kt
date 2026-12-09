@@ -73,7 +73,7 @@ class ScheduledSms(private val app: TetherApp) {
     }.getOrDefault(emptyList())
 
     @Synchronized private fun save(items: List<Scheduled>) {
-        prefs.edit().putString("items", JSONArray(items.map { it.json() }).toString()).apply()
+        prefs.edit().putString("items", JSONArray(items.map { it.json() }).toString()).commit()
         arm(items)
     }
 
@@ -114,8 +114,22 @@ class ScheduledSmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as TetherApp
         val done = goAsync()
-        Thread {
-            try { app.hub.sendDueScheduled() } catch (t: Throwable) { Log.w("Tether", "scheduled sms", t) } finally { done.finish() }
-        }.start()
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        val wl = runCatching {
+            pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "tether:scheduled_sms")?.apply {
+                setReferenceCounted(false)
+                acquire(15_000L)
+            }
+        }.getOrNull()
+        Thread({
+            try {
+                app.hub.sendDueScheduled()
+            } catch (t: Throwable) {
+                Log.w("Tether", "scheduled sms", t)
+            } finally {
+                runCatching { if (wl?.isHeld == true) wl.release() }
+                done.finish()
+            }
+        }, "scheduled-sms-send").start()
     }
 }

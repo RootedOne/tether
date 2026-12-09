@@ -144,6 +144,15 @@ struct KeypadView: View {
 
     @ViewBuilder private var bodyContent: some View {
         VStack(spacing: 18) {
+            if model.helperOfflineAfterReboot {
+                Label("Call audio helper stopped after reboot — re-arm on the Android phone before dialing.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                    .padding(.horizontal)
+                    .accessibilityIdentifier("keypad.helperOffline")
+            }
             Spacer()
             Text(number.isEmpty ? " " : model.formatted(number))
                 .font(.system(size: 36, weight: .regular, design: .rounded))

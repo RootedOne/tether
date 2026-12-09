@@ -13,6 +13,8 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     static let otpCategory = "SMS_OTP"
     static let copyAction = "COPY_CODE"
     static let replyAction = "REPLY"
+    static let leftBehindID = "tether-left-behind"
+    private static let sideloadReminderIDs = ["sideload-expiry-day5", "sideload-expiry-day6"]
     /// True in the build variant signed with com.apple.developer.usernotifications.communication
     /// (tools/reinstall-ios.sh tries that first): iOS then shows the sender's picture large on the left with the
     /// app's icon as a small badge, like Messages. Without it iOS always puts the app icon on the left.
@@ -38,14 +40,14 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
 
     /// Shown as a communication notification, the way Messages does it: the sender's photo (or monogram)
     /// on the left, their name as the title, grouped per conversation.
-    func showSms(_ m: Sms, from name: String, photo: String? = nil, sim: String? = nil) {
+    func showSms(_ m: Sms, from name: String, photo: String? = nil, sim: String? = nil, otpCode: String? = nil) {
         let content = UNMutableNotificationContent()
         content.title = name
         if let sim { content.subtitle = sim }   // which SIM it came in on (two SIMs only)
         content.sound = .default
         content.threadIdentifier = "sms-\(m.thread)"
         content.userInfo = ["thread": m.thread, "addr": m.addr, "sub": m.sub ?? -1]
-        if let code = OTPExtractor.extract(m.body) {
+        if let code = otpCode ?? OTPExtractor.extract(m.body) {
             content.categoryIdentifier = Self.otpCategory
             content.userInfo["code"] = code
             content.interruptionLevel = .timeSensitive
@@ -114,6 +116,46 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
 
     func updateBadge(_ n: Int) {
         center.setBadgeCount(n)
+    }
+
+    @MainActor
+    func scheduleLeftBehind(after delay: TimeInterval, peerName: String) {
+        if AppModel.runningTests || ProcessInfo.processInfo.arguments.contains("-TetherDemoQuiet") { return }
+        let name = peerName.isEmpty ? String(localized: "Android phone") : peerName
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Phone left behind?")
+        content.body = String(localized: "Lost Bluetooth link to \(name). Check you did not leave it behind.")
+        content.sound = .default
+        content.interruptionLevel = .timeSensitive
+        content.threadIdentifier = "left-behind"
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(5, delay), repeats: false)
+        center.add(UNNotificationRequest(identifier: Self.leftBehindID, content: content, trigger: trigger))
+    }
+
+    func cancelLeftBehind() {
+        center.removePendingNotificationRequests(withIdentifiers: [Self.leftBehindID])
+        center.removeDeliveredNotifications(withIdentifiers: [Self.leftBehindID])
+    }
+
+    func scheduleSideloadReminders(_ reminders: [SideloadExpiryPolicy.Reminder]) {
+        cancelSideloadReminders()
+        for r in reminders {
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "App refresh reminder")
+            content.body = r.daysRemaining == 1
+                ? String(localized: "Tether expires tomorrow. Refresh it in SideStore or AltStore.")
+                : String(localized: "Tether expires in \(r.daysRemaining) days. Refresh it in SideStore or AltStore.")
+            content.sound = .default
+            content.threadIdentifier = "sideload-expiry"
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: r.fireAt)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            center.add(UNNotificationRequest(identifier: r.identifier, content: content, trigger: trigger))
+        }
+    }
+
+    func cancelSideloadReminders() {
+        center.removePendingNotificationRequests(withIdentifiers: Self.sideloadReminderIDs)
+        center.removeDeliveredNotifications(withIdentifiers: Self.sideloadReminderIDs)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
