@@ -12,12 +12,15 @@ struct CallSimSection: View {
 
     @ViewBuilder private var bodyContent: some View {
         if sims.count > 1 {
+            let labeledSims = sims.map { (sim: $0, label: model.simLabel($0)) }
             Section {
                 // A SIM no longer in the Android phone shows (and dials) as the phone's default; it stays stored.
                 Picker(selection: Binding(get: { CallSimSetting(stored: stored).effective(sims: sims.map(\.sub)).stored },
                                           set: { stored = $0 })) {
                     Text("Phone's default").tag(CallSimSetting.phoneDefault.stored)
-                    ForEach(sims) { sim in Text(model.simLabel(sim)).tag(CallSimSetting.sim(sim.sub).stored) }
+                    ForEach(labeledSims, id: \.sim.sub) { entry in
+                        Text(entry.label).tag(CallSimSetting.sim(entry.sim.sub).stored)
+                    }
                     Text("Ask every time").tag(CallSimSetting.ask.stored)
                 } label: {
                     Label("SIM for calls", systemImage: "simcard.2")
@@ -41,14 +44,15 @@ struct CallSimQuestion: ViewModifier {
     func body(content: Content) -> some View {
         WithPerceptionTracking {
             let req = router.simRequest
+            let labeledSims = model.sims.map { (sim: $0, label: model.simLabel($0)) }
             content.confirmationDialog(
                 req.map { String(localized: "Call \(model.name(for: $0.number) ?? model.formatted($0.number))") } ?? "",
                 isPresented: Binding(get: { req != nil }, set: { if !$0 { router.simRequest = nil } }),
                 titleVisibility: .visible, presenting: req
             ) { r in
-                ForEach(model.sims) { sim in
-                    Button(model.simLabel(sim)) { model.dial(r.number, sub: sim.sub) }
-                        .accessibilityIdentifier("callSim.\(sim.slot)")
+                ForEach(labeledSims, id: \.sim.sub) { entry in
+                    Button(entry.label) { model.dial(r.number, sub: entry.sim.sub) }
+                        .accessibilityIdentifier("callSim.\(entry.sim.slot)")
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in

@@ -30,72 +30,77 @@ struct UssdSheet: View {
 
     private var bodyContent: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(model.ussdLines) { line in
-                            if !line.fromMe, !line.failed, !showRaw,
-                               let summary = IranUssdParser.parse(line.text) {
-                                UssdSummaryCard(summary: summary)
-                                    .accessibilityIdentifier("ussd.answer")
+            WithPerceptionTracking {
+                ScrollViewReader { proxy in
+                WithPerceptionTracking {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(model.ussdLines) { line in
+                                if !line.fromMe, !line.failed, !showRaw,
+                                   let summary = IranUssdParser.parse(line.text) {
+                                    UssdSummaryCard(summary: summary)
+                                        .accessibilityIdentifier("ussd.answer")
+                                        .id(line.id)
+                                } else {
+                                    HStack {
+                                        if line.fromMe { Spacer(minLength: 60) }
+                                        // As the text bubbles: green with white text for what this iPhone sent, grey for the carrier;
+                                        // a Persian menu lays out right to left.
+                                        Text(line.text)
+                                            .font(line.fromMe ? .body.monospaced() : .body)
+                                            .foregroundStyle(line.failed ? Color.red : line.fromMe ? Color.white : Color.primary)
+                                            .multilineTextAlignment(.leading)
+                                            .textSelection(.enabled)
+                                            .padding(.horizontal, 13).padding(.vertical, 8)
+                                            .background(line.fromMe ? Color.green : Color(.systemGray5),
+                                                        in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                                            .environment(\.layoutDirection, line.fromMe ? .leftToRight : (line.rightToLeft ? .rightToLeft : .leftToRight))
+                                            .accessibilityIdentifier(line.fromMe ? "ussd.sent" : "ussd.answer")
+                                        if !line.fromMe { Spacer(minLength: 40) }
+                                    }
                                     .id(line.id)
-                            } else {
-                                HStack {
-                                    if line.fromMe { Spacer(minLength: 60) }
-                                    // As the text bubbles: green with white text for what this iPhone sent, grey for the carrier;
-                                    // a Persian menu lays out right to left.
-                                    Text(line.text)
-                                        .font(line.fromMe ? .body.monospaced() : .body)
-                                        .foregroundStyle(line.failed ? Color.red : line.fromMe ? Color.white : Color.primary)
-                                        .multilineTextAlignment(.leading)
-                                        .textSelection(.enabled)
-                                        .padding(.horizontal, 13).padding(.vertical, 8)
-                                        .background(line.fromMe ? Color.green : Color(.systemGray5),
-                                                    in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                                        .environment(\.layoutDirection, line.fromMe ? .leftToRight : (line.rightToLeft ? .rightToLeft : .leftToRight))
-                                        .accessibilityIdentifier(line.fromMe ? "ussd.sent" : "ussd.answer")
-                                    if !line.fromMe { Spacer(minLength: 40) }
                                 }
-                                .id(line.id)
+                            }
+                            if model.ussdPending {
+                                HStack(spacing: 8) {
+                                    ProgressView().controlSize(.small)
+                                    Text("Waiting for the carrier…").foregroundStyle(.secondary)
+                                }
+                                .accessibilityIdentifier("ussd.waiting")
                             }
                         }
-                        if model.ussdPending {
-                            HStack(spacing: 8) {
-                                ProgressView().controlSize(.small)
-                                Text("Waiting for the carrier…").foregroundStyle(.secondary)
-                            }
-                            .accessibilityIdentifier("ussd.waiting")
-                        }
+                        .padding()
                     }
-                    .padding()
-                }
-                .onChangeCompat(of: model.ussdLines.count) { _ in
-                    if let last = model.ussdLines.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
-                    if model.ussdSessionOpen { focused = true }
+                    .onChangeCompat(of: model.ussdLines.count) { _ in
+                        if let last = model.ussdLines.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                        if model.ussdSessionOpen { focused = true }
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if model.ussdSessionOpen {
-                    HStack(spacing: 8) {
-                        TextField("Your choice", text: $reply)
-                            .keyboardType(.phonePad)
-                            .font(.body.monospaced())
-                            .focused($focused)
-                            .padding(.horizontal, 12).padding(.vertical, 9)
-                            .background(Color(.secondarySystemBackground), in: Capsule())
-                            .environment(\.layoutDirection, .leftToRight)
-                            .accessibilityIdentifier("ussd.reply")
-                        Button {
-                            model.replyUssd(reply); reply = ""
-                        } label: {
-                            Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
-                                .accessibilityLabel(Text("Send"))
+                WithPerceptionTracking {
+                    if model.ussdSessionOpen {
+                        HStack(spacing: 8) {
+                            TextField("Your choice", text: $reply)
+                                .keyboardType(.phonePad)
+                                .font(.body.monospaced())
+                                .focused($focused)
+                                .padding(.horizontal, 12).padding(.vertical, 9)
+                                .background(Color(.secondarySystemBackground), in: Capsule())
+                                .environment(\.layoutDirection, .leftToRight)
+                                .accessibilityIdentifier("ussd.reply")
+                            Button {
+                                model.replyUssd(reply); reply = ""
+                            } label: {
+                                Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
+                                    .accessibilityLabel(Text("Send"))
+                            }
+                            .disabled(!UssdLine.isReply(reply.trimmingCharacters(in: .whitespaces)) || model.ussdPending || !model.linkState.isConnected)
+                            .accessibilityIdentifier("ussd.send")
                         }
-                        .disabled(!UssdLine.isReply(reply.trimmingCharacters(in: .whitespaces)) || model.ussdPending || !model.linkState.isConnected)
-                        .accessibilityIdentifier("ussd.send")
+                        .padding(.horizontal).padding(.vertical, 8)
+                        .background(.bar)
                     }
-                    .padding(.horizontal).padding(.vertical, 8)
-                    .background(.bar)
                 }
             }
             .navigationTitle("Carrier code")
@@ -106,13 +111,16 @@ struct UssdSheet: View {
                         .font(.subheadline)
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    if model.ussdSessionOpen {
-                        Button("Cancel") { model.cancelUssd() }.accessibilityIdentifier("ussd.cancel")
+                    WithPerceptionTracking {
+                        if model.ussdSessionOpen {
+                            Button("Cancel") { model.cancelUssd() }.accessibilityIdentifier("ussd.cancel")
+                        }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { model.closeUssd() }.accessibilityIdentifier("ussd.done")
                 }
+            }
             }
         }
         .presentationDetents([.medium, .large])

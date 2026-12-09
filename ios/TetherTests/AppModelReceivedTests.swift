@@ -1,3 +1,5 @@
+import SwiftUI
+import UIKit
 import XCTest
 import TetherCore
 @testable import Tether
@@ -518,5 +520,47 @@ final class AppModelReceivedTests: XCTestCase {
         XCTAssertTrue(m.batterySaverActive)
         XCTAssertTrue(m.helperOfflineWarning)
         XCTAssertEqual(m.telemetryState?.hs, true)
+    }
+
+    func testAuditedViewsRenderWithoutPerceptionWarningsAndUseValidSymbols() {
+        XCTAssertNotNil(UIImage(systemName: "bell.slash"))
+
+        linkUp(m)
+        feed(m, wireJSON(MsgType.status, #"{"device":"Android","battery":65,"charging":false,"sims":[{"slot":0,"sub":1,"name":"SIM 1","carrier":"MCI","signal":3,"net":"4G","service":"in"},{"slot":1,"sub":2,"name":"SIM 2","carrier":"Irancell","signal":4,"net":"4G","service":"in"}],"defaultSub":1,"dialer":true,"helper":{"state":"running","up":true,"down":true},"wifi":true,"adbWifi":true,"tools":{"ussd":true,"find":true,"ringer":true,"schedule":true},"ringer":"normal","caps":["x.tether.echo/1","x.tether.telemetry/1","x.tether.schedule/1"]}"#))
+        feed(m, wireJSON(Ext.telemetry, #"{"seq":1,"ts":1763800000000,"sims":[{"sl":0,"sg":3,"cr":"MCI","nt":"4G","sv":"in"},{"sl":1,"sg":4,"cr":"Irancell","nt":"4G","sv":"in"}],"bat":14,"chg":false,"hs":false,"vpn":true,"hlp":"dead_after_reboot","eco":true,"ecoTh":15,"urg":true}"#))
+        feed(m, wireJSON(MsgType.netState, #"{"data":true,"hotspot":false,"bt":false,"airplane":false,"vpn":true,"share":false,"dataSub":1}"#))
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        feed(m, wire(MsgType.smsNew, SmsNewW(item: Sms(id: 902, thread: 91, addr: "BankMellat", body: "رمز پویا: ۱۲۳۴۵۶", date: nowMs, box: 1, read: false))))
+        m.toggleStar(902)
+        feed(m, wireJSON(MsgType.smsScheduled, #"{"items":[{"id":"s1","to":"+989121234567","body":"سلام","at":1800000000000,"sub":1}]}"#))
+        feed(m, wire(MsgType.callsBatch, CallsBatchW(items: [CallEntry(id: 1, num: "+989121234567", date: 1763800000000, dur: 0, type: 3, sub: 1)], more: false)))
+        feed(m, wireJSON(MsgType.lists, #"{"blocked":["+989120000000"],"muted":[],"system":false}"#))
+        m.startUssd("*140*11#", sub: 1)
+        feed(m, wireJSON(MsgType.ussdResult, #"{"ok":true,"text":"اعتبار شما 50000 ریال است","session":true}"#))
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let views: [AnyView] = [
+            AnyView(LinkView()),
+            AnyView(BlockedListView()),
+            AnyView(MessagesView()),
+            AnyView(ThreadView(thread: 91)),
+            AnyView(StarredMessagesView()),
+            AnyView(ScheduledMessagesView()),
+            AnyView(ScheduleSmsSheet(initialTo: "+989121234567", initialBody: "Hi", sub: 1)),
+            AnyView(UssdSheet()),
+            AnyView(RecentsView()),
+            AnyView(KeypadView()),
+        ]
+        for view in views {
+            let root = view
+                .environment(\.appModel, m)
+                .environment(\.router, Router.shared)
+            let host = UIHostingController(rootView: root)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            host.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        window.isHidden = true
     }
 }

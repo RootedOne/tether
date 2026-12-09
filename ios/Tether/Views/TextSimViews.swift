@@ -12,11 +12,14 @@ struct TextSimSection: View {
 
     @ViewBuilder private var bodyContent: some View {
         if sims.count > 1 {
+            let labeledSims = sims.map { (sim: $0, label: model.simLabel($0)) }
             Section {
                 // A SIM no longer in the Android phone shows (and is used) as the phone's default; it stays stored.
                 Picker(selection: Binding(get: { shown }, set: { stored = $0 })) {
                     Text("Phone's default").tag(TextSim.phoneDefault)
-                    ForEach(sims) { sim in Text(model.simLabel(sim)).tag(String(sim.sub)) }
+                    ForEach(labeledSims, id: \.sim.sub) { entry in
+                        Text(entry.label).tag(String(entry.sim.sub))
+                    }
                 } label: {
                     Label("SIM for texts", systemImage: "simcard.2")
                 }

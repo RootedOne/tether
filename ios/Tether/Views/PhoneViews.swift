@@ -23,43 +23,48 @@ struct RecentsView: View {
 
     @ViewBuilder private var bodyContent: some View {
         NavigationStack {
-            List(entries) { e in
-                HStack(spacing: 12) {
-                    Image(systemName: icon(e.type)).foregroundStyle(e.type == 3 || e.type == 5 ? .red : .secondary).frame(width: 22)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(e.name ?? model.displayName(e.num))
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(e.type == 3 ? .red : .primary)
-                        HStack(spacing: 6) {
-                            if let sim = model.simName(e.sub) {
-                                Text(sim).font(.caption2).padding(.horizontal, 5)
-                                    .background(Color(.tertiarySystemFill), in: Capsule())
+            WithPerceptionTracking {
+                List(entries) { e in
+                WithPerceptionTracking {
+                    HStack(spacing: 12) {
+                        Image(systemName: icon(e.type)).foregroundStyle(e.type == 3 || e.type == 5 ? .red : .secondary).frame(width: 22)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(e.name ?? model.displayName(e.num))
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(e.type == 3 ? .red : .primary)
+                            HStack(spacing: 6) {
+                                if let sim = model.simName(e.sub) {
+                                    Text(sim).font(.caption2).padding(.horizontal, 5)
+                                        .background(Color(.tertiarySystemFill), in: Capsule())
+                                }
+                                if e.dur > 0 { Text(Duration.seconds(e.dur).formatted(.time(pattern: .minuteSecond))) }
                             }
-                            if e.dur > 0 { Text(Duration.seconds(e.dur).formatted(.time(pattern: .minuteSecond))) }
+                            .font(.caption).foregroundStyle(.secondary)
                         }
-                        .font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(shortTime(e.date)).font(.caption).foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Text(shortTime(e.date)).font(.caption).foregroundStyle(.secondary)
-                }
-                .contentShape(Rectangle())
-                .accessibilityIdentifier("recent.\(e.id)")
-                .onTapGesture { callBack(e) }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    // Like Phone: a swipe deletes the entry at once (from the Android phone and every device).
-                    Button(role: .destructive) { model.deleteRecents([e.id]) } label: { Label("Delete", systemImage: "trash") }
-                    Button { message(e.num) } label: { Label("Message", systemImage: "message") }.tint(.teal)
-                }
-                .contextMenu {
-                    Button { callBack(e) } label: { Label("Call", systemImage: "phone") }
-                    Button { message(e.num) } label: { Label("Message", systemImage: "message") }
-                    Button { UIPasteboard.general.string = e.num } label: { Label("Copy", systemImage: "doc.on.doc") }
-                    if model.isBlocked(e.num) {
-                        Button { model.setBlocked(e.num, false) } label: { Label("Unblock this Caller", systemImage: "hand.raised.slash") }
-                    } else {
-                        Button(role: .destructive) { blocking = e.num } label: { Label("Block this Caller", systemImage: "hand.raised") }
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier("recent.\(e.id)")
+                    .onTapGesture { callBack(e) }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        // Like Phone: a swipe deletes the entry at once (from the Android phone and every device).
+                        Button(role: .destructive) { model.deleteRecents([e.id]) } label: { Label("Delete", systemImage: "trash") }
+                        Button { message(e.num) } label: { Label("Message", systemImage: "message") }.tint(.teal)
                     }
-                    Button(role: .destructive) { model.deleteRecents([e.id]) } label: { Label("Delete from Recents", systemImage: "trash") }
+                    .contextMenu {
+                        WithPerceptionTracking {
+                            Button { callBack(e) } label: { Label("Call", systemImage: "phone") }
+                            Button { message(e.num) } label: { Label("Message", systemImage: "message") }
+                            Button { UIPasteboard.general.string = e.num } label: { Label("Copy", systemImage: "doc.on.doc") }
+                            if model.isBlocked(e.num) {
+                                Button { model.setBlocked(e.num, false) } label: { Label("Unblock this Caller", systemImage: "hand.raised.slash") }
+                            } else {
+                                Button(role: .destructive) { blocking = e.num } label: { Label("Block this Caller", systemImage: "hand.raised") }
+                            }
+                            Button(role: .destructive) { model.deleteRecents([e.id]) } label: { Label("Delete from Recents", systemImage: "trash") }
+                        }
+                    }
                 }
             }
             .listStyle(.plain)
@@ -75,7 +80,9 @@ struct RecentsView: View {
                 if !search.isEmpty && entries.isEmpty { EmptyStateView(searchText: search) }
             }
             .overlay {
-                if model.data.recents.isEmpty { EmptyStateView("No recent calls", systemImage: "clock") }
+                WithPerceptionTracking {
+                    if model.data.recents.isEmpty { EmptyStateView("No recent calls", systemImage: "clock") }
+                }
             }
             .navigationTitle("Recents")
             .confirmationDialog(blocking.map { model.displayName($0) } ?? "",
@@ -91,9 +98,11 @@ struct RecentsView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Clear") { clearing = true }
-                        .disabled(model.data.recents.isEmpty || !model.linkState.isConnected)
-                        .accessibilityIdentifier("recents.clear")
+                    WithPerceptionTracking {
+                        Button("Clear") { clearing = true }
+                            .disabled(model.data.recents.isEmpty || !model.linkState.isConnected)
+                            .accessibilityIdentifier("recents.clear")
+                    }
                 }
                 ToolbarItem(placement: .principal) {
                     Picker("", selection: $missedOnly) {
@@ -102,6 +111,7 @@ struct RecentsView: View {
                     }.pickerStyle(.segmented).frame(width: 180)
                     .accessibilityIdentifier("recents.filter")
                 }
+            }
             }
         }
     }

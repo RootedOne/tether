@@ -291,9 +291,11 @@ struct SimPicker: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
-        if model.sims.count > 1 {
+        let sims = model.sims
+        if sims.count > 1 {
+            let currentLabel = label
             Menu {
-                ForEach(model.sims) { sim in
+                ForEach(sims) { sim in
                     Button {
                         sub = sim.sub
                     } label: {
@@ -304,7 +306,7 @@ struct SimPicker: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "simcard")
-                    Text(label).font(.caption.weight(.medium))
+                    Text(currentLabel).font(.caption.weight(.medium))
                 }
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(Color(.tertiarySystemFill), in: Capsule())

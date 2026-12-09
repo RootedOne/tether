@@ -93,17 +93,188 @@ struct MessagesView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let deletingTitle = deleting.map { model.displayName($0.address) } ?? ""
+        let blockingTitle = blocking.map { model.displayName($0) } ?? ""
         NavigationStack(path: $path) {
-            // A tap on a row opens it, two fingers swiped down the rows select them (listSelection).
-            List(selection: listSelection) {
+            messagesList
+            .listStyle(.plain)
+            .accessibilityIdentifier("messages.list")
+            .environment(\.editMode, $editMode)
+            .overlay {
+                WithPerceptionTracking {
+                    if model.conversations.isEmpty && search.isEmpty {
+                        EmptyStateView(model.syncing ? "Syncing…" : "No messages",
+                                               systemImage: "message",
+                                               description: Text(model.isPaired ? "" : "Pair with your Android phone in the Link tab."))
+                    } else if (unreadOnly || category != .all) && visibleConversations.isEmpty && search.isEmpty {
+                        EmptyStateView(unreadOnly ? "No Unread Messages" : "No Matching Messages", systemImage: "envelope.open")
+                    }
+                }
+            }
+            .confirmationDialog("Mark all as read?", isPresented: $confirmReadAll, titleVisibility: .visible) {
+                Button("Read All") { model.markAllRead() }
+                    .accessibilityIdentifier("messages.readAllConfirm")
+            } message: {
+                WithPerceptionTracking {
+                    Text("\(model.unreadTotal) unread messages will be marked as read here, on your Android phone and on your other devices.")
+                }
+            }
+            .confirmationDialog("\(selected.count) Selected", isPresented: $confirmDeleteSelected, titleVisibility: .visible) {
+                Button(selected.count == 1 ? LocalizedStringKey("Delete Conversation") : LocalizedStringKey("Delete \(selected.count) Conversations"),
+                       role: .destructive) {
+                    model.deleteConversations(selected.map(\.thread))
+                    finishSelecting()
+                }
+            } message: {
+                Text(selected.count == 1 ? LocalizedStringKey("This conversation will be deleted from your Android phone and all your devices.")
+                     : LocalizedStringKey("These conversations will be deleted from your Android phone and all your devices."))
+            }
+            .confirmationDialog(deletingTitle,
+                                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+                if let c = deleting {
+                    Button("Delete Conversation", role: .destructive) { model.deleteConversation(c.thread) }
+                }
+            } message: {
+                Text("This conversation will be deleted from your Android phone and all your devices.")
+            }
+            .confirmationDialog(blockingTitle,
+                                isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
+                if let n = blocking {
+                    Button("Block Contact", role: .destructive) { model.setBlocked(n, true) }
+                }
+            } message: {
+                Text("You will not receive phone calls or messages from people on the block list.")
+            }
+            .searchable(text: $search, prompt: Text("Search messages"))
+            .scrollDismissesKeyboard(.immediately)
+            .refreshable { model.requestSync() }
+            .navigationTitle(unreadOnly ? LocalizedStringKey("Unread") : LocalizedStringKey("Messages"))
+            .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
+            .toolbar { messagesToolbar }
+            .navigationDestination(for: Int64.self) { ThreadView(thread: $0) }
+            .navigationDestination(isPresented: $showStarred) { StarredMessagesView() }
+            .navigationDestination(isPresented: $showScheduled) { ScheduledMessagesView() }
+            .sheet(isPresented: $composing, onDismiss: { composeTo = "" }) {
+                ComposeView(initialTo: composeTo) { thread in
+                    composing = false
+                    if let thread { path = [thread] }
+                }
+                .environment(\.appModel, AppModel.shared).environment(\.router, Router.shared)
+            }
+            .onChangeCompat(of: router.openThread) { t in
+                if let t { finishSelecting(); path = [t]; router.openThread = nil }
+            }
+            // "Send message" on a number inside a bubble: its conversation, or a new one.
+            .onChangeCompat(of: router.composeTo) { n in
+                guard let n else { return }
+                router.composeTo = nil
+                if let t = model.thread(for: n) { path = [t] } else { composeTo = n; path = []; composing = true }
+            }
+            // A notification tapped before this tab was ever shown sets the thread before we exist.
+            .onAppear {
+                if let t = router.openThread { path = [t]; router.openThread = nil }
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-TetherDemoCompose") { composing = true }   // keyboard screenshots
+                if ProcessInfo.processInfo.arguments.contains("-TetherDemoSelect") {   // selection screenshots
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { startSelecting(); selection = [2, 3] }
+                }
+                #endif
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private var messagesToolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarLeading) {
+            WithPerceptionTracking {
+                if selecting {
+                    let all = !visibleConversations.isEmpty && selected.count == visibleConversations.count
+                    Button(all ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
+                        selection = all ? [] : Set(visibleConversations.map(\.thread))
+                    }
+                    .accessibilityIdentifier("messages.selectAll")
+                } else {
+                    let hasConversations = !model.conversations.isEmpty
+                    let hasUnread = model.unreadTotal > 0
+                    let autoMuteAds = model.autoMuteAds
+                    Menu {
+                        Button { startSelecting() } label: { Label("Select Messages", systemImage: "checkmark.circle") }
+                            .disabled(!hasConversations)
+                        Button { model.markAllRead() } label: { Label("Read All", systemImage: "envelope.open") }
+                            .disabled(!hasUnread)
+                        Picker("Filter", selection: $unreadOnly) {
+                            Label("All Messages", systemImage: "message").tag(false)
+                            Label("Unread", systemImage: "message.badge").tag(true)
+                        }
+                        Divider()
+                        Button { showStarred = true } label: {
+                            Label("Starred Messages", systemImage: "star")
+                        }
+                        .accessibilityIdentifier("messages.starred")
+                        Button { showScheduled = true } label: {
+                            Label("Scheduled Messages", systemImage: "clock")
+                        }
+                        .accessibilityIdentifier("messages.scheduled")
+                        Toggle(isOn: Binding(get: { autoMuteAds }, set: { model.setAutoMuteAds($0) })) {
+                            Label("Mute promotional ads", systemImage: "bell.slash")
+                        }
+                    } label: { Text("Edit") }
+                    .accessibilityIdentifier("messages.edit")
+                }
+            }
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            WithPerceptionTracking {
+                if selecting {
+                    Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
+                        .accessibilityIdentifier("messages.done")
+                } else {
+                    Button { hideKeyboard(); composing = true } label: { Image(systemName: "square.and.pencil") }
+                        .disabled(!model.linkState.isConnected)
+                        .accessibilityIdentifier("messages.compose")
+                }
+            }
+        }
+        ToolbarItemGroup(placement: .bottomBar) {
+            WithPerceptionTracking {
+                if selecting {
+                    Button("Read") {
+                        model.markRead(threads: selected.map(\.thread))
+                        finishSelecting()
+                    }
+                    .disabled(!selected.contains { $0.unread > 0 })
+                    .accessibilityIdentifier("messages.read")
+                    Spacer()
+                    Text("\(selected.count) Selected").font(.subheadline).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("messages.selectedCount")
+                    Spacer()
+                    Button("Delete", role: .destructive) { confirmDeleteSelected = true }
+                        .disabled(selected.isEmpty || !model.linkState.isConnected)
+                        .accessibilityIdentifier("messages.delete")
+                }
+            }
+        }
+    }
+
+    private var searchHits: [Sms] {
+        let q = search.lowercased()
+        _ = q
+        return model.data.sms.filter { SearchText.matches(search, names: [$0.body, model.name(for: $0.addr) ?? ""], numbers: [$0.addr]) }
+            .sorted { $0.date > $1.date }.prefix(200).map { $0 }
+    }
+
+    @ViewBuilder private var messagesList: some View {
+        // A tap on a row opens it, two fingers swiped down the rows select them (listSelection).
+        List(selection: listSelection) {
+            WithPerceptionTracking {
                 // Search hits are messages, whose ids must not mix with the selected conversations' ids.
                 if !search.isEmpty && !selecting {
                     let hits = searchHits
                     if hits.isEmpty { Text("No results").foregroundStyle(.secondary) }
                     ForEach(hits) { m in
+                        let senderName = model.displayName(m.addr)
                         NavigationLink(value: m.thread) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(model.displayName(m.addr)).font(.subheadline.weight(.semibold))
+                                Text(senderName).font(.subheadline.weight(.semibold))
                                 Text(MessageText.plain(m.body)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
@@ -145,170 +316,31 @@ struct MessagesView: View {
                         }
                     }
                     ForEach(visibleConversations) { c in
-                        NavigationLink(value: c.thread) { ConversationRow(conversation: c) }
-                            .accessibilityIdentifier("conversation.\(c.thread)")
-                            .swipeActions(edge: .leading) {
-                                if c.unread > 0 {
-                                    Button { model.markRead(threads: [c.thread]) } label: { Label("Read", systemImage: "envelope.open") }
-                                        .tint(.blue)
+                        WithPerceptionTracking {
+                            NavigationLink(value: c.thread) { ConversationRow(conversation: c) }
+                                .accessibilityIdentifier("conversation.\(c.thread)")
+                                .swipeActions(edge: .leading) {
+                                    if c.unread > 0 {
+                                        Button { model.markRead(threads: [c.thread]) } label: { Label("Read", systemImage: "envelope.open") }
+                                            .tint(.blue)
+                                    }
                                 }
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) { deleting = c } label: { Label("Delete", systemImage: "trash") }
-                                muteButton(c).tint(.indigo)
-                            }
-                            .contextMenu { conversationMenu(c) }
-                    }
-                }
-            }
-            .listStyle(.plain)
-            .accessibilityIdentifier("messages.list")
-            .environment(\.editMode, $editMode)
-            .overlay {
-                if model.conversations.isEmpty && search.isEmpty {
-                    EmptyStateView(model.syncing ? "Syncing…" : "No messages",
-                                           systemImage: "message",
-                                           description: Text(model.isPaired ? "" : "Pair with your Android phone in the Link tab."))
-                } else if (unreadOnly || category != .all) && visibleConversations.isEmpty && search.isEmpty {
-                    EmptyStateView(unreadOnly ? "No Unread Messages" : "No Matching Messages", systemImage: "envelope.open")
-                }
-            }
-            .confirmationDialog("Mark all as read?", isPresented: $confirmReadAll, titleVisibility: .visible) {
-                Button("Read All") { model.markAllRead() }
-                    .accessibilityIdentifier("messages.readAllConfirm")
-            } message: {
-                Text("\(model.unreadTotal) unread messages will be marked as read here, on your Android phone and on your other devices.")
-            }
-            .confirmationDialog("\(selected.count) Selected", isPresented: $confirmDeleteSelected, titleVisibility: .visible) {
-                Button(selected.count == 1 ? LocalizedStringKey("Delete Conversation") : LocalizedStringKey("Delete \(selected.count) Conversations"),
-                       role: .destructive) {
-                    model.deleteConversations(selected.map(\.thread))
-                    finishSelecting()
-                }
-            } message: {
-                Text(selected.count == 1 ? LocalizedStringKey("This conversation will be deleted from your Android phone and all your devices.")
-                     : LocalizedStringKey("These conversations will be deleted from your Android phone and all your devices."))
-            }
-            .confirmationDialog(deleting.map { model.displayName($0.address) } ?? "",
-                                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-                if let c = deleting {
-                    Button("Delete Conversation", role: .destructive) { model.deleteConversation(c.thread) }
-                }
-            } message: {
-                Text("This conversation will be deleted from your Android phone and all your devices.")
-            }
-            .confirmationDialog(blocking.map { model.displayName($0) } ?? "",
-                                isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
-                if let n = blocking {
-                    Button("Block Contact", role: .destructive) { model.setBlocked(n, true) }
-                }
-            } message: {
-                Text("You will not receive phone calls or messages from people on the block list.")
-            }
-            .searchable(text: $search, prompt: Text("Search messages"))
-            .scrollDismissesKeyboard(.immediately)
-            .refreshable { model.requestSync() }
-            .navigationTitle(unreadOnly ? LocalizedStringKey("Unread") : LocalizedStringKey("Messages"))
-            .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    if selecting {
-                        let all = !visibleConversations.isEmpty && selected.count == visibleConversations.count
-                        Button(all ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
-                            selection = all ? [] : Set(visibleConversations.map(\.thread))
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    WithPerceptionTracking {
+                                        Button(role: .destructive) { deleting = c } label: { Label("Delete", systemImage: "trash") }
+                                        muteButton(c).tint(.indigo)
+                                    }
+                                }
+                                .contextMenu {
+                                    WithPerceptionTracking {
+                                        conversationMenu(c)
+                                    }
+                                }
                         }
-                        .accessibilityIdentifier("messages.selectAll")
-                    } else {
-                        Menu {
-                            Button { startSelecting() } label: { Label("Select Messages", systemImage: "checkmark.circle") }
-                                .disabled(model.conversations.isEmpty)
-                            Button { model.markAllRead() } label: { Label("Read All", systemImage: "envelope.open") }
-                                .disabled(model.unreadTotal == 0)
-                            Picker("Filter", selection: $unreadOnly) {
-                                Label("All Messages", systemImage: "message").tag(false)
-                                Label("Unread", systemImage: "message.badge").tag(true)
-                            }
-                            Divider()
-                            Button { showStarred = true } label: {
-                                Label("Starred Messages", systemImage: "star")
-                            }
-                            .accessibilityIdentifier("messages.starred")
-                            Button { showScheduled = true } label: {
-                                Label("Scheduled Messages", systemImage: "clock")
-                            }
-                            .accessibilityIdentifier("messages.scheduled")
-                            Toggle(isOn: Binding(get: { model.autoMuteAds }, set: { model.setAutoMuteAds($0) })) {
-                                Label("Mute promotional ads", systemImage: "megaphone.slash")
-                            }
-                        } label: { Text("Edit") }
-                        .accessibilityIdentifier("messages.edit")
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if selecting {
-                        Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
-                            .accessibilityIdentifier("messages.done")
-                    } else {
-                        Button { hideKeyboard(); composing = true } label: { Image(systemName: "square.and.pencil") }
-                            .disabled(!model.linkState.isConnected)
-                            .accessibilityIdentifier("messages.compose")
-                    }
-                }
-                ToolbarItemGroup(placement: .bottomBar) {
-                    if selecting {
-                        Button("Read") {
-                            model.markRead(threads: selected.map(\.thread))
-                            finishSelecting()
-                        }
-                        .disabled(!selected.contains { $0.unread > 0 })
-                        .accessibilityIdentifier("messages.read")
-                        Spacer()
-                        Text("\(selected.count) Selected").font(.subheadline).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("messages.selectedCount")
-                        Spacer()
-                        Button("Delete", role: .destructive) { confirmDeleteSelected = true }
-                            .disabled(selected.isEmpty || !model.linkState.isConnected)
-                            .accessibilityIdentifier("messages.delete")
-                    }
-                }
-            }
-            .navigationDestination(for: Int64.self) { ThreadView(thread: $0) }
-            .navigationDestination(isPresented: $showStarred) { StarredMessagesView() }
-            .navigationDestination(isPresented: $showScheduled) { ScheduledMessagesView() }
-            .sheet(isPresented: $composing, onDismiss: { composeTo = "" }) {
-                ComposeView(initialTo: composeTo) { thread in
-                    composing = false
-                    if let thread { path = [thread] }
-                }
-                .environment(\.appModel, AppModel.shared).environment(\.router, Router.shared)
-            }
-            .onChangeCompat(of: router.openThread) { t in
-                if let t { finishSelecting(); path = [t]; router.openThread = nil }
-            }
-            // "Send message" on a number inside a bubble: its conversation, or a new one.
-            .onChangeCompat(of: router.composeTo) { n in
-                guard let n else { return }
-                router.composeTo = nil
-                if let t = model.thread(for: n) { path = [t] } else { composeTo = n; path = []; composing = true }
-            }
-            // A notification tapped before this tab was ever shown sets the thread before we exist.
-            .onAppear {
-                if let t = router.openThread { path = [t]; router.openThread = nil }
-                #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("-TetherDemoCompose") { composing = true }   // keyboard screenshots
-                if ProcessInfo.processInfo.arguments.contains("-TetherDemoSelect") {   // selection screenshots
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { startSelecting(); selection = [2, 3] }
-                }
-                #endif
             }
         }
-    }
-
-    private var searchHits: [Sms] {
-        let q = search.lowercased()
-        _ = q
-        return model.data.sms.filter { SearchText.matches(search, names: [$0.body, model.name(for: $0.addr) ?? ""], numbers: [$0.addr]) }
-            .sorted { $0.date > $1.date }.prefix(200).map { $0 }
     }
 }
 
@@ -441,110 +473,116 @@ struct ThreadView: View {
         let chosen = shown.filter { picked.contains($0.id) }
         let allChosen = !shown.isEmpty && chosen.count == shown.count
         ScrollViewReader { proxy in
-            ScrollView {
-                // A plain stack of the newest messages, not a LazyVStack: with bubbles of very different heights the
-                // lazy stack's estimated height put the bottom far past the real end, and long threads opened on a
-                // blank screen until scrolled up (owner, 2026-12-01; the UI test's thread measured 388 screens).
-                let all = rows(reacted.messages)
-                let window = ThreadWindow.visible(all.count, shown: shownCount)
-                VStack(spacing: 0) {
-                    if window.lowerBound > 0 {
-                        Button {
-                            let first = all[window.lowerBound].message.id
-                            shownCount += ThreadWindow.page
-                            DispatchQueue.main.async { proxy.scrollTo(first, anchor: .top) }
-                        } label: {
-                            Label("Show earlier messages", systemImage: "arrow.up.circle")
-                                .font(.footnote.weight(.semibold))
+            WithPerceptionTracking {
+                ScrollView {
+                    // A plain stack of the newest messages, not a LazyVStack: with bubbles of very different heights the
+                    // lazy stack's estimated height put the bottom far past the real end, and long threads opened on a
+                    // blank screen until scrolled up (owner, 2026-12-01; the UI test's thread measured 388 screens).
+                    let all = rows(reacted.messages)
+                    let window = ThreadWindow.visible(all.count, shown: shownCount)
+                    VStack(spacing: 0) {
+                        if window.lowerBound > 0 {
+                            Button {
+                                let first = all[window.lowerBound].message.id
+                                shownCount += ThreadWindow.page
+                                DispatchQueue.main.async { proxy.scrollTo(first, anchor: .top) }
+                            } label: {
+                                Label("Show earlier messages", systemImage: "arrow.up.circle")
+                                    .font(.footnote.weight(.semibold))
+                            }
+                            .buttonStyle(.borderless)
+                            .padding(.vertical, 10)
+                            .accessibilityIdentifier("thread.earlier")
                         }
-                        .buttonStyle(.borderless)
-                        .padding(.vertical, 10)
-                        .accessibilityIdentifier("thread.earlier")
+                        ForEach(all[window]) { r in
+                            if let h = r.header {
+                                Text(h).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                                    .padding(.top, 14).padding(.bottom, 6)
+                            }
+                            Bubble(message: r.message, tail: r.tail, reactions: reacted.reactions[r.message.id] ?? [],
+                                   reactionTexts: reacted.folded[r.message.id] ?? [],
+                                   onReact: { model.sendSms(to: address, body: $0, sub: sub) },
+                                   onSelectText: { hideKeyboard(); selectingText = r.message },
+                                   onForward: { forward([r.message]) },
+                                   onSelect: { startSelecting(r.message.id) })
+                                .modifier(SelectableRow(id: r.message.id, selecting: selecting, picked: picked.contains(r.message.id), label: r.message.body) {
+                                    picked.formSymmetricDifference([r.message.id])
+                                })
+                                .padding(.bottom, r.tail ? 8 : 2)
+                                .id(r.message.id)
+                            if let st = r.status {
+                                Text(st).font(.caption2.weight(r.failed ? .semibold : .regular))
+                                    .foregroundStyle(r.failed ? Color.red : Color.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                    .padding(.trailing, 6).padding(.top, -4).padding(.bottom, 8)
+                            }
+                        }
+                        // The very end of the transcript, below the last status line ("Sending…", "Sent as Text Message"):
+                        // scrolling to the last bubble left that line, and after a send the newest text, under the composer.
+                        Color.clear.frame(height: 1).id(ThreadView.endID)
                     }
-                    ForEach(all[window]) { r in
-                        if let h = r.header {
-                            Text(h).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
-                                .padding(.top, 14).padding(.bottom, 6)
-                        }
-                        Bubble(message: r.message, tail: r.tail, reactions: reacted.reactions[r.message.id] ?? [],
-                               reactionTexts: reacted.folded[r.message.id] ?? [],
-                               onReact: { model.sendSms(to: address, body: $0, sub: sub) },
-                               onSelectText: { hideKeyboard(); selectingText = r.message },
-                               onForward: { forward([r.message]) },
-                               onSelect: { startSelecting(r.message.id) })
-                            .modifier(SelectableRow(id: r.message.id, selecting: selecting, picked: picked.contains(r.message.id), label: r.message.body) {
-                                picked.formSymmetricDifference([r.message.id])
-                            })
-                            .padding(.bottom, r.tail ? 8 : 2)
-                            .id(r.message.id)
-                        if let st = r.status {
-                            Text(st).font(.caption2.weight(r.failed ? .semibold : .regular))
-                                .foregroundStyle(r.failed ? Color.red : Color.secondary)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                                .padding(.trailing, 6).padding(.top, -4).padding(.bottom, 8)
-                        }
-                    }
-                    // The very end of the transcript, below the last status line ("Sending…", "Sent as Text Message"):
-                    // scrolling to the last bubble left that line, and after a send the newest text, under the composer.
-                    Color.clear.frame(height: 1).id(ThreadView.endID)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-            }
-            .accessibilityIdentifier("thread.transcript")
-            .bottomAnchoredCompat(proxy, last: reacted.messages.isEmpty ? nil : ThreadView.endID)
-            .scrollDismissesKeyboard(.interactively)
-            // A new text, a sent text taking its place from the Android phone (same count, new id) or its status changing:
-            // to the end, after the layout has the new rows.
-            .onChangeCompat(of: ThreadView.tailKey(reacted.messages)) { _ in
-                DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ThreadView.endID, anchor: .bottom) } }
-            }
-            // The keyboard coming up (the composer focused) shortens the transcript: keep its end in view, as Messages does.
-            .onChangeCompat(of: focused) { on in
-                guard on else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { withAnimation { proxy.scrollTo(ThreadView.endID, anchor: .bottom) } }
-            }
-            .onChangeCompat(of: msgs.count) { _ in
-                if model.appActive { model.markRead(thread: thread) }
-                // A text from the other side on another SIM: the reply goes out on that one (see TextSim).
-                let preferred = model.preferredSim(for: address)
-                if preferred != sub { sub = preferred }
+                .accessibilityIdentifier("thread.transcript")
+                .bottomAnchoredCompat(proxy, last: reacted.messages.isEmpty ? nil : ThreadView.endID)
+                .scrollDismissesKeyboard(.interactively)
+                // A new text, a sent text taking its place from the Android phone (same count, new id) or its status changing:
+                // to the end, after the layout has the new rows.
+                .onChangeCompat(of: ThreadView.tailKey(reacted.messages)) { _ in
+                    DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ThreadView.endID, anchor: .bottom) } }
+                }
+                // The keyboard coming up (the composer focused) shortens the transcript: keep its end in view, as Messages does.
+                .onChangeCompat(of: focused) { on in
+                    guard on else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { withAnimation { proxy.scrollTo(ThreadView.endID, anchor: .bottom) } }
+                }
+                .onChangeCompat(of: msgs.count) { _ in
+                    if model.appActive { model.markRead(thread: thread) }
+                    // A text from the other side on another SIM: the reply goes out on that one (see TextSim).
+                    let preferred = model.preferredSim(for: address)
+                    if preferred != sub { sub = preferred }
+                }
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if selecting { selectionBar(chosen) } else {
-                VStack(spacing: 0) {
-                    let queued = model.scheduledSms.filter { PhoneNumber.matchKey($0.to) == PhoneNumber.matchKey(address) }
-                    if !queued.isEmpty {
-                        VStack(spacing: 6) {
-                            ForEach(queued, id: \.id) { item in
-                                HStack(spacing: 8) {
-                                    Image(systemName: item.err != nil ? "exclamationmark.triangle.fill" : "clock")
-                                        .font(.caption)
-                                        .foregroundStyle(item.err != nil ? Color.orange : Color("AccentColor"))
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(item.body).font(.caption).lineLimit(1)
-                                        Text(Date(millis: item.at).formatted(date: .abbreviated, time: .shortened))
-                                            .font(.caption2)
-                                            .foregroundStyle(item.err != nil ? .orange : .secondary)
+            WithPerceptionTracking {
+                if selecting { selectionBar(chosen) } else {
+                    VStack(spacing: 0) {
+                        let queued = model.scheduledSms.filter { PhoneNumber.matchKey($0.to) == PhoneNumber.matchKey(address) }
+                        if !queued.isEmpty {
+                            VStack(spacing: 6) {
+                                ForEach(queued, id: \.id) { item in
+                                    HStack(spacing: 8) {
+                                        Image(systemName: item.err != nil ? "exclamationmark.triangle.fill" : "clock")
+                                            .font(.caption)
+                                            .foregroundStyle(item.err != nil ? Color.orange : Color("AccentColor"))
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(item.body).font(.caption).lineLimit(1)
+                                            Text(Date(millis: item.at).formatted(date: .abbreviated, time: .shortened))
+                                                .font(.caption2)
+                                                .foregroundStyle(item.err != nil ? .orange : .secondary)
+                                        }
+                                        Spacer()
+                                        Button("Cancel") { model.unscheduleSms(id: item.id) }
+                                            .font(.caption.weight(.semibold))
                                     }
-                                    Spacer()
-                                    Button("Cancel") { model.unscheduleSms(id: item.id) }
-                                        .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(Color(.secondarySystemBackground))
                                 }
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Color(.secondarySystemBackground))
                             }
                         }
+                        ThreadComposer(address: address, focused: $focused,
+                                       sub: Binding(get: { sub }, set: { sub = $0; model.setPreferredSim($0, for: address) }),
+                                       onSchedule: model.status?.tools?.schedule == true ? { scheduling = true } : nil)
                     }
-                    ThreadComposer(address: address, focused: $focused,
-                                   sub: Binding(get: { sub }, set: { sub = $0; model.setPreferredSim($0, for: address) }),
-                                   onSchedule: model.status?.tools?.schedule == true ? { scheduling = true } : nil)
                 }
             }
         }
         .sheet(isPresented: $scheduling) {
-            ScheduleSmsSheet(initialTo: address, initialBody: model.draft(for: address), sub: sub)
-                .environment(\.appModel, AppModel.shared)
+            WithPerceptionTracking {
+                ScheduleSmsSheet(initialTo: address, initialBody: model.draft(for: address), sub: sub)
+                    .environment(\.appModel, AppModel.shared)
+            }
         }
         .navigationBarBackButtonHidden(selecting)
         // Like Messages: no tab bar inside a conversation (it sat under the composer and the keyboard).
@@ -559,45 +597,52 @@ struct ThreadView: View {
                 }
             }
             ToolbarItem(placement: .principal) {
-                if selecting {
-                    Text("\(chosen.count) Selected").font(.headline)
-                        .accessibilityIdentifier("thread.selectedCount")
-                } else {
-                    VStack(spacing: 1) {
-                        Avatar(name: name, photo: model.photo(for: address), size: 26)
-                        Text(name).font(.caption2).lineLimit(1)
+                WithPerceptionTracking {
+                    if selecting {
+                        Text("\(chosen.count) Selected").font(.headline)
+                            .accessibilityIdentifier("thread.selectedCount")
+                    } else {
+                        VStack(spacing: 1) {
+                            Avatar(name: name, photo: model.photo(for: address), size: 26)
+                            Text(name).font(.caption2).lineLimit(1)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("thread.title")
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("thread.title")
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
-                if !selecting {
-                    Button { model.call(address, rememberedFor: address) } label: { Image(systemName: "phone") }
-                        .disabled(!model.linkState.isConnected || address.isEmpty)
-                        .accessibilityIdentifier("thread.call")
+                WithPerceptionTracking {
+                    if !selecting {
+                        Button { model.call(address, rememberedFor: address) } label: { Image(systemName: "phone") }
+                            .disabled(!model.linkState.isConnected || address.isEmpty)
+                            .accessibilityIdentifier("thread.call")
+                    }
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
-                if selecting {
-                    Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
-                        .accessibilityIdentifier("thread.done")
-                } else {
-                    Menu {
+                WithPerceptionTracking {
+                    if selecting {
+                        Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
+                            .accessibilityIdentifier("thread.done")
+                    } else {
                         let muted = model.isMuted(thread)
-                        Color.clear.frame(width: 0, height: 0).onAppear { focused = false }
-                        Button { model.setMuted(thread, !muted) } label: {
-                            Label(muted ? "Show Alerts" : "Hide Alerts", systemImage: muted ? "bell" : "bell.slash")
-                        }
-                        if model.isBlocked(address) {
-                            Button { model.setBlocked(address, false) } label: { Label("Unblock this Caller", systemImage: "hand.raised.slash") }
-                        } else {
-                            Button(role: .destructive) { confirmBlock = true } label: { Label("Block this Caller", systemImage: "hand.raised") }
-                        }
-                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Conversation", systemImage: "trash") }
-                    } label: { Image(systemName: "ellipsis.circle") }
-                    .disabled(!model.linkState.isConnected || address.isEmpty)
-                    .accessibilityIdentifier("thread.menu")
+                        let blocked = model.isBlocked(address)
+                        Menu {
+                            Color.clear.frame(width: 0, height: 0).onAppear { focused = false }
+                            Button { model.setMuted(thread, !muted) } label: {
+                                Label(muted ? "Show Alerts" : "Hide Alerts", systemImage: muted ? "bell" : "bell.slash")
+                            }
+                            if blocked {
+                                Button { model.setBlocked(address, false) } label: { Label("Unblock this Caller", systemImage: "hand.raised.slash") }
+                            } else {
+                                Button(role: .destructive) { confirmBlock = true } label: { Label("Block this Caller", systemImage: "hand.raised") }
+                            }
+                            Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Conversation", systemImage: "trash") }
+                        } label: { Image(systemName: "ellipsis.circle") }
+                        .disabled(!model.linkState.isConnected || address.isEmpty)
+                        .accessibilityIdentifier("thread.menu")
+                    }
                 }
             }
         }
@@ -789,7 +834,7 @@ struct Bubble: View {
                     .simultaneousGesture(TapGesture(count: 2).onEnded {
                         if canReact { hideKeyboard(); withAnimation { reactionBar.toggle() } }
                     })
-                    .contextMenu { menu(rich.parsed) }
+                    .contextMenu { WithPerceptionTracking { menu(rich.parsed) } }
                     .accessibilityIdentifier("bubble.\(message.id)")
                     .overlay(alignment: mine ? .topLeading : .topTrailing) {
                         if !reactions.isEmpty {
@@ -1196,30 +1241,33 @@ struct StarredMessagesView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
-        let starred = model.data.sms.filter { model.isStarred($0.id) }.sorted { $0.date > $1.date }
+        let rows = model.data.sms
+            .filter { model.isStarred($0.id) }
+            .sorted { $0.date > $1.date }
+            .map { (sms: $0, senderName: model.displayName($0.addr)) }
         List {
-            ForEach(starred) { m in
-                NavigationLink(value: m.thread) {
+            ForEach(rows, id: \.sms.id) { entry in
+                NavigationLink(value: entry.sms.thread) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(model.displayName(m.addr)).font(.subheadline.weight(.semibold))
+                            Text(entry.senderName).font(.subheadline.weight(.semibold))
                             Spacer()
-                            Text(Date(millis: m.date).formatted(date: .abbreviated, time: .shortened))
+                            Text(Date(millis: entry.sms.date).formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
-                        Text(MessageText.plain(m.body))
+                        Text(MessageText.plain(entry.sms.body))
                             .font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
                     }
                     .padding(.vertical, 2)
                 }
                 .swipeActions {
-                    Button { model.toggleStar(m.id) } label: { Label("Unstar", systemImage: "star.slash") }
+                    Button { model.toggleStar(entry.sms.id) } label: { Label("Unstar", systemImage: "star.slash") }
                         .tint(.orange)
                 }
             }
         }
         .overlay {
-            if starred.isEmpty {
+            if rows.isEmpty {
                 EmptyStateView("No Starred Messages", systemImage: "star",
                                description: Text("Long-press any message bubble to star it."))
             }
@@ -1235,40 +1283,43 @@ struct ScheduledMessagesView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let canCompose = model.status?.tools?.schedule == true && model.linkState.isConnected
+        let errBanner = model.scheduledSmsError
+        let rows = model.scheduledSms.map { (item: $0, recipientName: model.displayName($0.to)) }
         List {
-            if let err = model.scheduledSmsError {
+            if let errBanner {
                 Section {
-                    Label(err, systemImage: "exclamationmark.triangle.fill")
+                    Label(errBanner, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote).foregroundStyle(.orange)
                 }
             }
-            ForEach(model.scheduledSms, id: \.id) { item in
+            ForEach(rows, id: \.item.id) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(model.displayName(item.to)).font(.subheadline.weight(.semibold))
+                        Text(entry.recipientName).font(.subheadline.weight(.semibold))
                         Spacer()
-                        Text(Date(millis: item.at).formatted(date: .abbreviated, time: .shortened))
+                        Text(Date(millis: entry.item.at).formatted(date: .abbreviated, time: .shortened))
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                    Text(item.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
-                    if let err = item.err {
+                    Text(entry.item.body).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                    if let err = entry.item.err {
                         Text(err).font(.caption).foregroundStyle(.orange)
                     }
                 }
                 .swipeActions {
-                    Button("Cancel", role: .destructive) { model.unscheduleSms(id: item.id) }
+                    Button("Cancel", role: .destructive) { model.unscheduleSms(id: entry.item.id) }
                 }
             }
         }
         .overlay {
-            if model.scheduledSms.isEmpty {
+            if rows.isEmpty {
                 EmptyStateView("No Scheduled Messages", systemImage: "clock",
                                description: Text("Tap the clock in any conversation to schedule an SMS."))
             }
         }
         .navigationTitle("Scheduled Messages")
         .toolbar {
-            if model.status?.tools?.schedule == true && model.linkState.isConnected {
+            if canCompose {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { composing = true } label: { Image(systemName: "plus") }
                 }
@@ -1298,55 +1349,61 @@ struct ScheduleSmsSheet: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let pendingCount = model.scheduledSms.count
+        let sims = model.sims
         NavigationStack {
-            Form {
-                if to.isEmpty {
-                    TextField("Phone number", text: $to)
-                        .keyboardType(.phonePad)
-                        .environment(\.layoutDirection, .leftToRight)
-                } else {
-                    LabeledContent("To", value: model.displayName(to))
-                }
-                if model.sims.count > 1 {
-                    Picker("SIM", selection: Binding(get: { sub ?? -1 }, set: { sub = $0 == -1 ? nil : $0 })) {
-                        Text("Phone's default").tag(-1)
-                        ForEach(model.sims) { s in
-                            Text("SIM \(s.slot + 1) · \(s.name)").tag(s.sub)
+            WithPerceptionTracking {
+                Form {
+                    WithPerceptionTracking {
+                        if to.isEmpty {
+                            TextField("Phone number", text: $to)
+                                .keyboardType(.phonePad)
+                                .environment(\.layoutDirection, .leftToRight)
+                        } else {
+                            LabeledContent("To", value: model.displayName(to))
                         }
-                    }
-                }
-                Section("Message") {
-                    TextField("Text Message · SMS", text: $text, axis: .vertical).lineLimit(3...8)
-                }
-                Section("Send at") {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(ScheduleTimes.presets()) { preset in
-                                Button(LocalizedStringKey(preset.titleKey)) { at = preset.date }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
+                        if sims.count > 1 {
+                            Picker("SIM", selection: Binding(get: { sub ?? -1 }, set: { sub = $0 == -1 ? nil : $0 })) {
+                                Text("Phone's default").tag(-1)
+                                ForEach(sims) { s in
+                                    Text("SIM \(s.slot + 1) · \(s.name)").tag(s.sub)
+                                }
                             }
                         }
-                    }
-                    DatePicker("Time", selection: $at, in: Date().addingTimeInterval(60)...)
-                }
-                if let err = model.scheduledSmsError {
-                    Text(err).font(.footnote).foregroundStyle(.red)
-                }
-            }
-            .navigationTitle("Schedule message")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Schedule") {
-                        model.scheduleSms(to: to, body: text, at: at, sub: sub)
-                        if model.scheduledSmsError == nil {
-                            if !to.isEmpty { model.setDraft("", for: to) }
-                            dismiss()
+                        Section("Message") {
+                            TextField("Text Message · SMS", text: $text, axis: .vertical).lineLimit(3...8)
+                        }
+                        Section("Send at") {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(ScheduleTimes.presets()) { preset in
+                                        Button(LocalizedStringKey(preset.titleKey)) { at = preset.date }
+                                            .buttonStyle(.bordered)
+                                            .controlSize(.small)
+                                    }
+                                }
+                            }
+                            DatePicker("Time", selection: $at, in: Date().addingTimeInterval(60)...)
+                        }
+                        if let err = model.scheduledSmsError {
+                            Text(err).font(.footnote).foregroundStyle(.red)
                         }
                     }
-                    .disabled(ScheduleValidator.validate(to: to, body: text, at: at, pendingCount: model.scheduledSms.count) != nil)
+                }
+                .navigationTitle("Schedule message")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Schedule") {
+                            model.scheduleSms(to: to, body: text, at: at, sub: sub)
+                            if model.scheduledSmsError == nil {
+                                if !to.isEmpty { model.setDraft("", for: to) }
+                                dismiss()
+                            }
+                        }
+                        .disabled(ScheduleValidator.validate(to: to, body: text, at: at, pendingCount: pendingCount) != nil)
+                    }
                 }
             }
         }
