@@ -84,12 +84,15 @@ struct LinkView: View {
                 }
 
                 if model.batterySaverActive {
+                    let manualHotspot = model.helperOfflineWarning && model.telemetryState?.hs != false
                     Section {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Emergency Battery Saver active")
                                     .font(.subheadline.weight(.semibold))
-                                Text("Wi-Fi Hotspot paused on the Android phone to preserve Bluetooth calls and SMS.")
+                                Text(manualHotspot
+                                     ? "Low battery on Android — the shell helper is offline, so turn off Wi-Fi Hotspot manually there to preserve Bluetooth calls and SMS."
+                                     : "Wi-Fi Hotspot paused on the Android phone to preserve Bluetooth calls and SMS.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
@@ -793,14 +796,18 @@ struct SigningSection: View {
                         Text(info.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle(isOn: Binding(get: { model.sideloadRemindersEnabled }, set: { model.setSideloadRemindersEnabled($0) })) {
-                    Label("Renewal reminders (Day 5 & 6)", systemImage: "bell.badge")
+                if Signing.needsSevenDayRenewal {
+                    Toggle(isOn: Binding(get: { model.sideloadRemindersEnabled }, set: { model.setSideloadRemindersEnabled($0) })) {
+                        Label("Renewal reminders (Day 5 & 6)", systemImage: "bell.badge")
+                    }
+                    .tint(.green)
                 }
-                .tint(.green)
             } header: {
                 Text("Renewal")
             } footer: {
-                Text("Refresh the app before this date in the tool you installed it with (SideStore, AltStore or Sideloadly). A free Apple account's signature lasts 7 days.")
+                if Signing.needsSevenDayRenewal {
+                    Text("Refresh the app before this date in the tool you installed it with (SideStore, AltStore or Sideloadly). A free Apple account's signature lasts 7 days.")
+                }
             }
         }
     }

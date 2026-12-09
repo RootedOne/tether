@@ -19,6 +19,7 @@ object EmergencyBatterySaver {
     const val PREF_ACTIVE = "eco_active"
     const val PREF_RESTORE_HOTSPOT = "eco_restore_hotspot"
     const val PREF_RESTORE_OFFERED = "eco_restore_offered"
+    const val PREF_MANUAL_HOTSPOT = "eco_manual_hotspot"
 
     data class Config(
         val enabled: Boolean = true,
@@ -34,6 +35,7 @@ object EmergencyBatterySaver {
         val restoreHotspotOnExit: Boolean = false,
         val restoreOffered: Boolean = false,
         val suppressedUntilAbove: Boolean = false,
+        val manualHotspotShutoffRequired: Boolean = false,
     )
 
     enum class Action {
@@ -49,6 +51,7 @@ object EmergencyBatterySaver {
         batteryPct: Int,
         charging: Boolean,
         hotspotCurrentlyOn: Boolean,
+        helperAvailable: Boolean = true,
     ): Pair<State, Action> {
         if (batteryPct !in 0..100) return state to Action.NONE
         val th = config.clampedThreshold
@@ -73,9 +76,10 @@ object EmergencyBatterySaver {
         if (!base.active && !base.suppressedUntilAbove && !charging && batteryPct <= th) {
             return State(
                 active = true,
-                restoreHotspotOnExit = hotspotCurrentlyOn,
+                restoreHotspotOnExit = helperAvailable && hotspotCurrentlyOn,
                 restoreOffered = false,
                 suppressedUntilAbove = false,
+                manualHotspotShutoffRequired = !helperAvailable && hotspotCurrentlyOn,
             ) to Action.ENTER_SURVIVAL
         }
 
@@ -100,11 +104,15 @@ object EmergencyBatterySaver {
         return base to Action.NONE
     }
 
+    fun onHotspotDisableFailed(state: State): State =
+        if (state.active) state.copy(restoreHotspotOnExit = false, manualHotspotShutoffRequired = true) else state
+
     fun onManualRestore(state: State): State = State(
         active = false,
         restoreHotspotOnExit = false,
         restoreOffered = false,
         suppressedUntilAbove = true,
+        manualHotspotShutoffRequired = false,
     )
 
     fun onManualHotspotEnable(state: State): State = if (state.active) onManualRestore(state) else state
@@ -128,6 +136,7 @@ object EmergencyBatterySaver {
         restoreHotspotOnExit = prefs.getBoolean(PREF_RESTORE_HOTSPOT, false),
         restoreOffered = prefs.getBoolean(PREF_RESTORE_OFFERED, false),
         suppressedUntilAbove = false,
+        manualHotspotShutoffRequired = prefs.getBoolean(PREF_MANUAL_HOTSPOT, false),
     )
 
     fun saveState(prefs: SharedPreferences, state: State) {
@@ -135,6 +144,7 @@ object EmergencyBatterySaver {
             .putBoolean(PREF_ACTIVE, state.active)
             .putBoolean(PREF_RESTORE_HOTSPOT, state.restoreHotspotOnExit)
             .putBoolean(PREF_RESTORE_OFFERED, state.restoreOffered)
+            .putBoolean(PREF_MANUAL_HOTSPOT, state.manualHotspotShutoffRequired)
             .apply()
     }
 }

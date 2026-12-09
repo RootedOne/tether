@@ -8,6 +8,7 @@ import android.widget.RadioButton
 import app.tether.R
 import app.tether.audio.CallForwardMemory
 import app.tether.audio.UplinkPreference.Method
+import app.tether.data.ExactAlarmPolicy
 import app.tether.helper.CallAudio
 import app.tether.helper.LocalMutes
 import app.tether.helper.MicPath
@@ -32,6 +33,7 @@ class SettingsActivity : Screen() {
             })
 
         emergencyBatterySaver()
+        exactAlarms()
 
         // Updates from GitHub Releases (#19): only when asked, or once a day if turned on.
         val up = card()
@@ -84,6 +86,29 @@ class SettingsActivity : Screen() {
                 app.hub.setEcoConfig(cfg.copy(autoRestore = on))
                 render()
             })
+    }
+
+    private fun exactAlarms() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val c = card()
+        header(c, getString(R.string.ui_exact_alarm_title))
+        if (app.scheduled.needsExactAlarmPermission()) {
+            row(c, R.drawable.ic_ui_settings, Tone.WARN,
+                getString(R.string.ui_exact_alarm_denied_title),
+                getString(R.string.ui_exact_alarm_denied_sub))
+            c.addView(chip(getString(R.string.ui_exact_alarm_allow)) {
+                runCatching { startActivity(ExactAlarmPolicy.settingsIntent(packageName)) }
+                    .onFailure {
+                        runCatching {
+                            startActivity(ExactAlarmPolicy.settingsIntent(packageName, sdkInt = 0))
+                        }
+                    }
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4); bottomMargin = dp(8) })
+        } else {
+            row(c, R.drawable.ic_ui_settings, Tone.OK,
+                getString(R.string.ui_exact_alarm_ok),
+                getString(R.string.ui_exact_alarm_ok_sub))
+        }
     }
 
     private fun uplinkMethod() {

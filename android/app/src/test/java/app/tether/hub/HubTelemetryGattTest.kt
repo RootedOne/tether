@@ -18,7 +18,10 @@ import java.util.concurrent.TimeUnit
 class HubTelemetryGattTest {
     private val app get() = Phone.app
 
-    @Before fun setUp() = Phone.reset()
+    @Before fun setUp() {
+        Phone.reset()
+        app.hub.extensions.start()
+    }
     @After fun tearDown() = Phone.tearDown()
 
     @Test fun gattCallRingOvertakesQueuedBulkTelemetryDelta() {
@@ -53,6 +56,38 @@ class HubTelemetryGattTest {
             assertTrue(firstWrite.count >= 0L)
         } finally {
             release.countDown()
+            c.close()
+        }
+    }
+
+    @Test fun deadHelperAtLowBatterySendsUrgentTelemetryWithoutCrashOrRetries() {
+        val c = FakeClient(app, transportLabel = "gatt").connect()
+        try {
+            c.await(T.STATUS)
+            c.send(T.SYNC, JSONObject().put("sms", Long.MAX_VALUE / 2).put("calls", Long.MAX_VALUE / 2)
+                .put("contacts", app.contacts.version()).put(Ext.CAPS, JSONArray().put("${Ext.TELEMETRY}/1")))
+            c.await(T.SMS_UNREAD)
+            c.await(Ext.TELEMETRY)
+            c.clear()
+
+            // Ensure helper is dead (default in HubFixture unless helper is explicitly started) and drop to 15%
+            assertEquals(false, app.hub.helper.connected)
+            app.hub.onBatteryChanged(15, charging = false)
+            val ecoDelta = c.await(Ext.TELEMETRY_DELTA) { it.b.optBoolean("eco", false) }
+            assertEquals(15, ecoDelta.b.optInt("bat"))
+            assertTrue(ecoDelta.b.optBoolean("eco"))
+            assertTrue(ecoDelta.b.optBoolean("urg"))
+            assertTrue(ecoDelta.b.optString("hlp") != "alive")
+            assertTrue(app.hub.ecoState.active)
+            assertTrue(app.hub.ecoState.manualHotspotShutoffRequired)
+
+            // Further battery drops while still active do not crash or flip hs falsely
+            app.hub.onBatteryChanged(14, charging = false)
+            app.hub.onBatteryChanged(13, charging = false)
+            assertTrue(app.hub.ecoState.active)
+            assertTrue(app.hub.ecoState.manualHotspotShutoffRequired)
+        } finally {
+            c.close()
         }
     }
 }

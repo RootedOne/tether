@@ -8,7 +8,8 @@ final class LiveActivityController {
     private var policy = LiveActivityPolicy()
     private var callKitActivating = false
     private var userEnabled = true
-    private var deferredArgs: (connected: Bool, deviceName: String, status: StatusBody?, telemetry: TelemetryState?, net: NetState?)?
+    private var lastIsForeground = true
+    private var deferredArgs: (connected: Bool, deviceName: String, status: StatusBody?, telemetry: TelemetryState?, net: NetState?, isForeground: Bool)?
     private var staleTask: Task<Void, Never>?
     private var endTask: Task<Void, Never>?
 
@@ -41,7 +42,8 @@ final class LiveActivityController {
                 status: args.status,
                 telemetry: args.telemetry,
                 net: args.net,
-                userEnabled: userEnabled
+                userEnabled: userEnabled,
+                isForeground: args.isForeground
             )
         }
     }
@@ -53,15 +55,18 @@ final class LiveActivityController {
         telemetry: TelemetryState?,
         net: NetState?,
         userEnabled: Bool,
+        isForeground: Bool = true,
         now: TimeInterval = Date().timeIntervalSinceReferenceDate
     ) {
         self.userEnabled = userEnabled
+        self.lastIsForeground = isForeground
         guard Self.isEnabledInBuild, !AppModel.runningTests else { return }
         guard #available(iOS 16.1, *) else { return }
 
+        let systemState = currentSystemState()
         if connected {
             cancelDisconnectTimers()
-        } else if policy.lastPublished != nil || !Activity<TetherActivityAttributes>.activities.isEmpty {
+        } else if policy.lastPublished != nil || systemState != .none {
             scheduleDisconnectTimers(deviceName: deviceName, status: status, telemetry: telemetry, net: net)
         } else {
             // Do not start a brand-new Live Activity while already disconnected.
@@ -70,15 +75,27 @@ final class LiveActivityController {
 
         let snapshot = makeSnapshot(connected: connected, stale: false, status: status, telemetry: telemetry, net: net)
         let allowed = userEnabled && ActivityAuthorizationInfo().areActivitiesEnabled
-        switch policy.evaluate(next: snapshot, now: now, callKitActivating: callKitActivating, enabled: allowed) {
+        switch policy.evaluate(
+            next: snapshot,
+            now: now,
+            callKitActivating: callKitActivating,
+            enabled: allowed,
+            activityState: systemState,
+            isForeground: isForeground
+        ) {
         case .skip:
             break
         case .deferForCallKit:
-            deferredArgs = (connected, deviceName, status, telemetry, net)
+            deferredArgs = (connected, deviceName, status, telemetry, net, isForeground)
         case .update:
             let name = deviceName.isEmpty ? "Android" : deviceName
             Task { [weak self] in
                 await self?.publish(deviceName: name, snapshot: snapshot)
+            }
+        case .restart:
+            let name = deviceName.isEmpty ? "Android" : deviceName
+            Task { [weak self] in
+                await self?.restart(deviceName: name, snapshot: snapshot)
             }
         case .end:
             cancelDisconnectTimers()
@@ -197,9 +214,20 @@ final class LiveActivityController {
             guard !Task.isCancelled, let self else { return }
             let staleSnapshot = self.makeSnapshot(connected: false, stale: true, status: status, telemetry: telemetry, net: net)
             let allowed = self.userEnabled && ActivityAuthorizationInfo().areActivitiesEnabled
-            if case .update = self.policy.evaluate(next: staleSnapshot, now: Date().timeIntervalSinceReferenceDate,
-                                                     callKitActivating: self.callKitActivating, enabled: allowed) {
+            switch self.policy.evaluate(
+                next: staleSnapshot,
+                now: Date().timeIntervalSinceReferenceDate,
+                callKitActivating: self.callKitActivating,
+                enabled: allowed,
+                activityState: self.currentSystemState(),
+                isForeground: false
+            ) {
+            case .update:
                 await self.publish(deviceName: name, snapshot: staleSnapshot)
+            case .end:
+                await self.endAllAsync()
+            default:
+                break
             }
         }
 
@@ -212,8 +240,37 @@ final class LiveActivityController {
     }
 
     @available(iOS 16.1, *)
-    private func publish(deviceName: String, snapshot: LiveActivityPolicy.Snapshot) async {
-        let state = TetherActivityAttributes.ContentState(
+    private func currentSystemState() -> LiveActivityPolicy.SystemActivityState {
+        let activities = Activity<TetherActivityAttributes>.activities
+        guard !activities.isEmpty else { return .none }
+        var hasStale = false
+        var hasEnded = false
+        var hasDismissed = false
+        for activity in activities {
+            switch activity.activityState {
+            case .active:
+                return .active
+            case .ended:
+                hasEnded = true
+            case .dismissed:
+                hasDismissed = true
+            default:
+                if #available(iOS 16.2, *), activity.activityState == .stale {
+                    hasStale = true
+                } else {
+                    hasEnded = true
+                }
+            }
+        }
+        if hasStale { return .stale }
+        if hasEnded { return .ended }
+        if hasDismissed { return .dismissed }
+        return .none
+    }
+
+    @available(iOS 16.1, *)
+    private func contentState(from snapshot: LiveActivityPolicy.Snapshot) -> TetherActivityAttributes.ContentState {
+        TetherActivityAttributes.ContentState(
             connected: snapshot.connected,
             stale: snapshot.stale,
             sim1Carrier: snapshot.sim1Carrier,
@@ -227,8 +284,12 @@ final class LiveActivityController {
             helperOffline: snapshot.helperOffline,
             ecoActive: snapshot.ecoActive
         )
+    }
 
-        if let existing = Activity<TetherActivityAttributes>.activities.first {
+    @available(iOS 16.1, *)
+    private func publish(deviceName: String, snapshot: LiveActivityPolicy.Snapshot) async {
+        let state = contentState(from: snapshot)
+        if let existing = Activity<TetherActivityAttributes>.activities.first(where: { $0.activityState == .active }) {
             if #available(iOS 16.2, *) {
                 let staleAt = snapshot.stale ? Date() : Date().addingTimeInterval(policy.endAfterDisconnect)
                 await existing.update(ActivityContent(state: state, staleDate: staleAt))
@@ -237,8 +298,19 @@ final class LiveActivityController {
             }
             return
         }
+        await requestActivity(deviceName: deviceName, snapshot: snapshot)
+    }
 
-        guard !snapshot.stale, snapshot.connected else { return }
+    @available(iOS 16.1, *)
+    private func restart(deviceName: String, snapshot: LiveActivityPolicy.Snapshot) async {
+        await endAllAsync()
+        await requestActivity(deviceName: deviceName, snapshot: snapshot)
+    }
+
+    @available(iOS 16.1, *)
+    private func requestActivity(deviceName: String, snapshot: LiveActivityPolicy.Snapshot) async {
+        guard !snapshot.stale, snapshot.connected, lastIsForeground else { return }
+        let state = contentState(from: snapshot)
         let attrs = TetherActivityAttributes(deviceName: deviceName)
         do {
             if #available(iOS 16.2, *) {
@@ -248,6 +320,7 @@ final class LiveActivityController {
                 _ = try Activity.request(attributes: attrs, contentState: state, pushType: nil)
             }
         } catch {
+            policy.reset()
             NSLog("[live-activity] start failed: %@", "\(error)")
         }
     }

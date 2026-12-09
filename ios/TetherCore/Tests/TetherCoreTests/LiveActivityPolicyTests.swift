@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TetherCore
 
@@ -34,5 +35,35 @@ import Testing
 
         // Disabled -> ends cleanly
         #expect(policy.evaluate(next: s3, now: 20, callKitActivating: false, enabled: false) == .end)
+    }
+
+    @Test func restartsAfterEightHourCeilingAndSystemExpiryWithoutStaleBanners() {
+        var policy = LiveActivityPolicy(minUpdateInterval: 15, maxActiveDuration: 8 * 3600)
+        let s = LiveActivityPolicy.Snapshot(
+            connected: true, sim1Carrier: "Irancell", sim1Signal: 3,
+            batteryPct: 75, charging: false, hotspotOn: false, vpnOn: true, helperOffline: false, ecoActive: false
+        )
+
+        // Fresh launch in foreground starts activity cleanly via .restart
+        #expect(policy.evaluate(next: s, now: 100, callKitActivating: false, enabled: true, activityState: .none, isForeground: true) == .restart)
+        #expect(policy.activityStartedAt == 100)
+
+        // Within 8h window with identical state -> skipped
+        #expect(policy.evaluate(next: s, now: 100 + 7 * 3600, callKitActivating: false, enabled: true, activityState: .active, isForeground: false) == .skip)
+
+        // Past 8h ceiling while in background -> ends expired banner instead of throwing background Activity.request
+        let bgCeiling = policy.evaluate(next: s, now: 100 + 8 * 3600, callKitActivating: false, enabled: true, activityState: .active, isForeground: false)
+        #expect(bgCeiling == .end)
+        #expect(policy.activityStartedAt == nil)
+
+        // Next foreground entry -> restarts fresh even when snapshot is unchanged
+        let restartTime: TimeInterval = 100 + 8 * 3600 + 120
+        let fgRestart = policy.evaluate(next: s, now: restartTime, callKitActivating: false, enabled: true, activityState: .ended, isForeground: true)
+        #expect(fgRestart == .restart)
+        #expect(policy.activityStartedAt == restartTime)
+
+        // If iOS ended/dismissed early (e.g., user swiped off Dynamic Island or 8h OS kill), foreground resumes cleanly unless CallKit is activating
+        #expect(policy.evaluate(next: s, now: 100 + 9 * 3600, callKitActivating: true, enabled: true, activityState: .dismissed, isForeground: true) == .deferForCallKit)
+        #expect(policy.evaluate(next: s, now: 100 + 9 * 3600 + 2, callKitActivating: false, enabled: true, activityState: .dismissed, isForeground: true) == .restart)
     }
 }

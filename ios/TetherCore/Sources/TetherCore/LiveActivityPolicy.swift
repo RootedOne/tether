@@ -47,47 +47,84 @@ public struct LiveActivityPolicy: Equatable, Sendable {
         }
     }
 
+    public enum SystemActivityState: Equatable, Sendable {
+        case none
+        case active
+        case stale
+        case ended
+        case dismissed
+    }
+
     public enum Decision: Equatable, Sendable {
         case skip
         case deferForCallKit
         case update(urgent: Bool)
+        case restart
         case end
     }
+
+    public static let defaultMaxActiveDuration: TimeInterval = 8 * 3600
 
     public let minUpdateInterval: TimeInterval
     public let staleAfterDisconnect: TimeInterval
     public let endAfterDisconnect: TimeInterval
     public let lowBatteryThreshold: Int
+    public let maxActiveDuration: TimeInterval
 
     public private(set) var lastPublished: Snapshot?
     public private(set) var lastPublishedAt: TimeInterval?
+    public private(set) var activityStartedAt: TimeInterval?
 
     public init(
         minUpdateInterval: TimeInterval = 15,
         staleAfterDisconnect: TimeInterval = 60,
         endAfterDisconnect: TimeInterval = 180,
-        lowBatteryThreshold: Int = 15
+        lowBatteryThreshold: Int = 15,
+        maxActiveDuration: TimeInterval = defaultMaxActiveDuration
     ) {
         self.minUpdateInterval = minUpdateInterval
         self.staleAfterDisconnect = staleAfterDisconnect
         self.endAfterDisconnect = endAfterDisconnect
         self.lowBatteryThreshold = lowBatteryThreshold
+        self.maxActiveDuration = maxActiveDuration
     }
 
     public mutating func evaluate(
         next: Snapshot,
         now: TimeInterval,
         callKitActivating: Bool,
-        enabled: Bool
+        enabled: Bool,
+        activityState: SystemActivityState = .active,
+        isForeground: Bool = true
     ) -> Decision {
         guard enabled else {
             reset()
             return .end
         }
+        let reachedCeiling = activityState == .active && (activityStartedAt.map { now - $0 >= maxActiveDuration } ?? false)
+        let expired = activityState == .ended || activityState == .dismissed || activityState == .stale || reachedCeiling
+        if expired || activityState == .none {
+            let hadBanner = activityState != .none
+            if !next.connected || next.stale {
+                reset()
+                return hadBanner ? .end : .skip
+            }
+            if callKitActivating { return .deferForCallKit }
+            guard isForeground else {
+                reset()
+                return hadBanner ? .end : .skip
+            }
+            lastPublished = next
+            lastPublishedAt = now
+            activityStartedAt = now
+            return .restart
+        }
+
         guard let prev = lastPublished else {
             if callKitActivating { return .deferForCallKit }
             lastPublished = next
             lastPublishedAt = now
+            activityStartedAt = activityStartedAt ?? now
             return .update(urgent: true)
         }
         guard next != prev else { return .skip }
@@ -107,11 +144,13 @@ public struct LiveActivityPolicy: Equatable, Sendable {
         }
         lastPublished = next
         lastPublishedAt = now
+        activityStartedAt = activityStartedAt ?? now
         return .update(urgent: urgent)
     }
 
     public mutating func reset() {
         lastPublished = nil
         lastPublishedAt = nil
+        activityStartedAt = nil
     }
 }

@@ -51,4 +51,14 @@ class ScheduledSmsTest {
         assertEquals(x, Scheduled.of(x.json()))
         assertEquals(Scheduled("id2", "+1", "b", now, null), Scheduled.of(JSONObject().put("id", "id2").put("to", "+1").put("body", "b").put("at", now)))
     }
+
+    @Test fun exactAlarmPolicyDecidesPromptAndMode() {
+        assertEquals(ArmMode.NONE, ExactAlarmPolicy.chooseMode(sdkInt = 33, canScheduleExact = false, hasNext = false))
+        assertEquals(ArmMode.EXACT, ExactAlarmPolicy.chooseMode(sdkInt = 30, canScheduleExact = false, hasNext = true))
+        assertEquals(ArmMode.INEXACT_FALLBACK, ExactAlarmPolicy.chooseMode(sdkInt = 33, canScheduleExact = false, hasNext = true))
+        assertEquals(ArmMode.EXACT, ExactAlarmPolicy.chooseMode(sdkInt = 33, canScheduleExact = true, hasNext = true))
+        org.junit.Assert.assertFalse(ExactAlarmPolicy.needsPermissionPrompt(sdkInt = 30, canScheduleExact = false))
+        org.junit.Assert.assertTrue(ExactAlarmPolicy.needsPermissionPrompt(sdkInt = 31, canScheduleExact = false))
+        org.junit.Assert.assertFalse(ExactAlarmPolicy.needsPermissionPrompt(sdkInt = 31, canScheduleExact = true))
+    }
 }

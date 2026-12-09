@@ -447,3 +447,4 @@
 "Mute promotional SMS alerts" = "بی‌صدا کردن اعلان پیامک‌های تبلیغاتی";
 "Safeguards" = "مراقبت و ایمنی";
 "Left-Behind notifies you if Bluetooth disconnects unexpectedly past the delay, except during Airplane Mode or Bluetooth off." = "اگر بلوتوث بیش از زمان تعیین‌شده به‌صورت غیرمنتظره قطع شود (به‌جز حالت هواپیما یا خاموش بودن بلوتوث) به شما هشدار می‌دهد.";
+"Low battery on Android — the shell helper is offline, so turn off Wi-Fi Hotspot manually there to preserve Bluetooth calls and SMS." = "باتری گوشی اندروید کم است و دستیار شل خاموش است؛ برای حفظ تماس و پیامک بلوتوثی، هات‌اسپات وای‌فای را به‌صورت دستی در آن گوشی خاموش کنید.";

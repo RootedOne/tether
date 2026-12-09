@@ -5,7 +5,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import app.tether.TetherApp
 import app.tether.adb.Adb
@@ -59,6 +61,33 @@ object ScheduleRules {
     fun put(items: List<Scheduled>, s: Scheduled): List<Scheduled> = (items.filterNot { it.id == s.id } + s).sortedBy { it.at }
 }
 
+enum class ArmMode {
+    NONE,
+    EXACT,
+    INEXACT_FALLBACK,
+}
+
+/** Pure exact-alarm decision and permission-prompt policy for Android 12+ Doze handling. */
+object ExactAlarmPolicy {
+    fun needsPermissionPrompt(sdkInt: Int, canScheduleExact: Boolean): Boolean =
+        sdkInt >= Build.VERSION_CODES.S && !canScheduleExact
+
+    fun chooseMode(sdkInt: Int, canScheduleExact: Boolean, hasNext: Boolean): ArmMode = when {
+        !hasNext -> ArmMode.NONE
+        sdkInt < Build.VERSION_CODES.S || canScheduleExact -> ArmMode.EXACT
+        else -> ArmMode.INEXACT_FALLBACK
+    }
+
+    fun settingsIntent(packageName: String, sdkInt: Int = Build.VERSION.SDK_INT): Intent {
+        val action = if (sdkInt >= Build.VERSION_CODES.S) {
+            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+        } else {
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        }
+        return Intent(action, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+}
+
 /**
  * The scheduled texts, kept in SharedPreferences, and the alarm that sends them. An exact alarm when Android allows
  * it (Android 12+: "Alarms & reminders", which Tether's adb grants), else one that may come a few minutes late in
@@ -92,20 +121,44 @@ class ScheduledSms(private val app: TetherApp) {
     /** The body of `sms.scheduled`: every scheduled text, earliest first. */
     fun json(): JSONObject = JSONObject().put("items", JSONArray(list().map { it.json() }))
 
-    fun arm(items: List<Scheduled> = list()) {
-        val am = app.getSystemService(AlarmManager::class.java) ?: return
+    fun canScheduleExactAlarms(): Boolean {
+        val am = app.getSystemService(AlarmManager::class.java) ?: return Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+    }
+
+    fun needsExactAlarmPermission(): Boolean =
+        ExactAlarmPolicy.needsPermissionPrompt(Build.VERSION.SDK_INT, canScheduleExactAlarms())
+
+    @Synchronized fun arm(items: List<Scheduled> = list()): ArmMode {
+        val am = app.getSystemService(AlarmManager::class.java) ?: return ArmMode.NONE
         val pi = PendingIntent.getBroadcast(app, 0, Intent(app, ScheduledSmsReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val at = ScheduleRules.next(items)
-        if (at == null) { am.cancel(pi); return }
-        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        var mode = ExactAlarmPolicy.chooseMode(Build.VERSION.SDK_INT, canExact, hasNext = at != null)
+        if (at == null || mode == ArmMode.NONE) {
+            am.cancel(pi)
+            return ArmMode.NONE
+        }
         try {
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            if (mode == ArmMode.EXACT) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
+            mode = ArmMode.INEXACT_FALLBACK
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
-        Log.i("Tether", "scheduled sms: next at $at (${if (exact) "exact" else "inexact"}), ${items.size} kept")
+        Log.i("Tether", "scheduled sms: next at $at ($mode), ${items.size} kept")
+        return mode
+    }
+}
+
+/** Re-arms pending scheduled SMS immediately when the user grants "Alarms & reminders" in Settings. */
+class ExactAlarmPermissionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) return
+        val app = context.applicationContext as? TetherApp ?: return
+        runCatching { app.scheduled.arm() }
+        runCatching { app.hub.triggerDueScheduled() }
     }
 }
 

@@ -345,7 +345,8 @@ final class AppModel {
             status: status,
             telemetry: telemetryState,
             net: net,
-            userEnabled: liveActivityEnabled
+            userEnabled: liveActivityEnabled,
+            isForeground: appActive
         )
     }
 

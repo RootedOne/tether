@@ -510,4 +510,13 @@ final class AppModelReceivedTests: XCTestCase {
         m.toggleStar(902)
         XCTAssertFalse(m.isStarred(902))
     }
+
+    func testUrgentLowBatteryWithDeadHelperKeepsHotspotManualWarningEligible() {
+        linkUp(m)
+        feed(m, wireJSON(MsgType.status, #"{"device":"Android","battery":40,"charging":false,"sims":[],"dialer":true,"helper":{"state":"off","up":false,"down":false},"wifi":false,"adbWifi":false,"caps":["x.tether.telemetry/1"]}"#))
+        feed(m, wireJSON(Ext.telemetry, #"{"seq":1,"ts":1763800000000,"bat":15,"chg":false,"hs":true,"hlp":"stopped","eco":true,"ecoTh":15,"urg":true}"#))
+        XCTAssertTrue(m.batterySaverActive)
+        XCTAssertTrue(m.helperOfflineWarning)
+        XCTAssertEqual(m.telemetryState?.hs, true)
+    }
 }

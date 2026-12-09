@@ -207,12 +207,16 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             lastBatteryCharging = charging
             val cfg = ecoConfig()
             val prev = ecoState
+            val helperUp = helper.connected
+            // If helper is offline and hotspot state is unknown, assume it may be on so the user gets a manual shutoff warning.
+            val hotspotMayBeOn = if (helperUp) lastHotspotOn == true else lastHotspotOn != false
             val (next, action) = EmergencyBatterySaver.evaluate(
                 config = cfg,
                 state = prev,
                 batteryPct = pct,
                 charging = charging,
-                hotspotCurrentlyOn = lastHotspotOn == true,
+                hotspotCurrentlyOn = hotspotMayBeOn,
+                helperAvailable = helperUp,
             )
             ecoState = next
             if (next != prev) {
@@ -221,17 +225,27 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             }
             when (action) {
                 EmergencyBatterySaver.Action.ENTER_SURVIVAL -> {
-                    LinkLog.add("emergency battery saver: active at $pct% (threshold ${cfg.clampedThreshold}%), entering BLE-only survival mode")
-                    if (lastHotspotOn == true && helper.connected) {
+                    LinkLog.add("emergency battery saver: active at $pct% (threshold ${cfg.clampedThreshold}%), entering BLE-only survival mode (helperConnected=$helperUp)")
+                    if (helperUp && lastHotspotOn == true) {
                         slowBg {
-                            helper.net("hotspot", false)?.let { st ->
-                                if (st.has("hotspot")) lastHotspotOn = st.optBoolean("hotspot")
+                            val st = runCatching { helper.net("hotspot", false) }.getOrNull()
+                            val err = st?.optString("err").orEmpty()
+                            val stillOn = st?.has("hotspot") == true && st.optBoolean("hotspot")
+                            if (st == null || err.isNotEmpty() || stillOn) {
+                                ecoState = EmergencyBatterySaver.onHotspotDisableFailed(ecoState)
+                                EmergencyBatterySaver.saveState(app.prefs, ecoState)
+                                LinkLog.add("emergency battery saver: helper failed to turn off hotspot ($err), prompting manual shutoff")
+                                refresh()
+                            } else if (st.has("hotspot")) {
+                                lastHotspotOn = st.optBoolean("hotspot")
+                            }
+                            if (st != null) {
                                 broadcast(Message(T.NET_STATE, st.put("share", share.sharing).put("proxy", share.json())))
                             }
                             telemetry?.notifyChanged(urgent = true)
                         }
-                    } else if (lastHotspotOn == true) {
-                        lastHotspotOn = false
+                    } else if (!helperUp && hotspotMayBeOn) {
+                        LinkLog.add("emergency battery saver: uid 2000 helper offline at $pct%; pushing urgent low-battery alert for manual hotspot shutoff")
                     }
                     telemetry?.notifyChanged(urgent = true)
                     pushStatus()
@@ -240,7 +254,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                     LinkLog.add("emergency battery saver: charging at $pct%, auto-restoring normal mode")
                     if (prev.restoreHotspotOnExit && helper.connected) {
                         slowBg {
-                            helper.net("hotspot", true)?.let { st ->
+                            runCatching { helper.net("hotspot", true) }.getOrNull()?.let { st ->
                                 if (st.has("hotspot")) lastHotspotOn = st.optBoolean("hotspot")
                                 broadcast(Message(T.NET_STATE, st.put("share", share.sharing).put("proxy", share.json())))
                             }
@@ -271,7 +285,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             refresh()
             if (prev.restoreHotspotOnExit && helper.connected) {
                 slowBg {
-                    helper.net("hotspot", true)?.let { st ->
+                    runCatching { helper.net("hotspot", true) }.getOrNull()?.let { st ->
                         if (st.has("hotspot")) lastHotspotOn = st.optBoolean("hotspot")
                         broadcast(Message(T.NET_STATE, st.put("share", share.sharing).put("proxy", share.json())))
                     }

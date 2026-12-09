@@ -89,4 +89,38 @@ class EmergencyBatterySaverTest {
         assertEquals(EmergencyBatterySaver.Action.ENTER_SURVIVAL, retrigger.second)
         assertTrue(retrigger.first.active)
     }
+
+    @Test fun deadHelperDegradesWithoutRetryLoopsAndPromptsManualHotspotShutoff() {
+        val cfg = EmergencyBatterySaver.Config(enabled = true, thresholdPct = 15, autoRestore = true)
+        var st = EmergencyBatterySaver.State()
+
+        // Hit 15% with helper offline while hotspot was on: enters survival, flags manual shutoff, does not claim auto-restore
+        val enter = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = 15, charging = false, hotspotCurrentlyOn = true, helperAvailable = false)
+        st = enter.first
+        assertEquals(EmergencyBatterySaver.Action.ENTER_SURVIVAL, enter.second)
+        assertTrue(st.active)
+        assertFalse(st.restoreHotspotOnExit)
+        assertTrue(st.manualHotspotShutoffRequired)
+
+        // Subsequent battery drops (14%, 13%) with helper still dead emit NONE (no retry loop)
+        for (pct in listOf(14, 13, 10)) {
+            val tick = EmergencyBatterySaver.evaluate(cfg, st, batteryPct = pct, charging = false, hotspotCurrentlyOn = true, helperAvailable = false)
+            st = tick.first
+            assertEquals(EmergencyBatterySaver.Action.NONE, tick.second)
+            assertTrue(st.active)
+            assertTrue(st.manualHotspotShutoffRequired)
+        }
+
+        // If helper was connected initially but helper.net("hotspot", false) failed, onHotspotDisableFailed clears auto-restore & prompts manual shutoff
+        val liveEnter = EmergencyBatterySaver.evaluate(cfg, EmergencyBatterySaver.State(), 15, charging = false, hotspotCurrentlyOn = true, helperAvailable = true).first
+        assertTrue(liveEnter.restoreHotspotOnExit)
+        val failed = EmergencyBatterySaver.onHotspotDisableFailed(liveEnter)
+        assertFalse(failed.restoreHotspotOnExit)
+        assertTrue(failed.manualHotspotShutoffRequired)
+
+        // Manual restore or auto-restore clears manualHotspotShutoffRequired
+        val cleared = EmergencyBatterySaver.onManualRestore(failed)
+        assertFalse(cleared.active)
+        assertFalse(cleared.manualHotspotShutoffRequired)
+    }
 }

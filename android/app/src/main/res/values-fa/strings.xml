@@ -356,6 +356,7 @@
     <string name="ui_helper_rearming">در حال راه‌اندازی دستیار صدای تماس…</string>
     <string name="ui_eco_active_title">حالت ذخیره اضطراری باتری فعال است</string>
     <string name="ui_eco_active_body">برای حفظ تماس‌ها و دریافت رمزها از طریق بلوتوث، هات‌اسپات در %1$d%% خاموش شد.</string>
+    <string name="ui_eco_active_manual_hotspot">باتری در %1$d%% است و دستیار شل خاموش است. برای صرفه‌جویی، هات‌اسپات وای‌فای را به‌صورت دستی از تنظیمات سریع خاموش کنید.</string>
     <string name="ui_eco_restore_title">هات‌اسپات آماده بازیابی است</string>
     <string name="ui_eco_restore_body">باتری در حال شارژ است (%1$d%%). برای روشن کردن دوباره هات‌اسپات بزنید.</string>
     <string name="ui_eco_restore">بازیابی هات‌اسپات</string>
@@ -365,4 +366,10 @@
     <string name="ui_eco_threshold">فعال‌سازی در %1$d%% (بازیابی بالای %2$d%%)</string>
     <string name="ui_eco_auto_restore">بازیابی خودکار هنگام شارژ</string>
     <string name="ui_eco_auto_restore_sub">پس از عبور شارژ از آستانه + ۵٪، هات‌اسپات به‌صورت خودکار روشن می‌شود.</string>
+    <string name="ui_exact_alarm_title">زمان‌بندی دقیق پیامک‌ها</string>
+    <string name="ui_exact_alarm_denied_title">هشدار دقیق غیرفعال است: پیامک‌های زمان‌بندی‌شده در حالت Doze ممکن است با تأخیر ارسال شوند</string>
+    <string name="ui_exact_alarm_denied_sub">برای ارسال به‌موقع پیامک‌ها هنگام خاموشی صفحه، دسترسی «هشدارها و یادآورها» را فعال کنید.</string>
+    <string name="ui_exact_alarm_allow">اجازه هشدارهای دقیق</string>
+    <string name="ui_exact_alarm_ok">هشدارهای دقیق فعال است</string>
+    <string name="ui_exact_alarm_ok_sub">پیامک‌های زمان‌بندی‌شده حتی در خواب عمیق سیستم به‌موقع بیدار و ارسال می‌شوند.</string>
 </resources>

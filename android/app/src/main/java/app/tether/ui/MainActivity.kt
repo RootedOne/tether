@@ -162,8 +162,13 @@ class MainActivity : Screen() {
             }
         } else if (eco.active) {
             val th = app.hub.ecoConfig().clampedThreshold
+            val body = if (eco.manualHotspotShutoffRequired) {
+                getString(R.string.ui_eco_active_manual_hotspot, th)
+            } else {
+                getString(R.string.ui_eco_active_body, th)
+            }
             banner(R.drawable.ic_ui_battery_full, getString(R.string.ui_eco_active_title),
-                getString(R.string.ui_eco_active_body, th), getString(R.string.ui_eco_restore)) {
+                body, getString(R.string.ui_eco_restore)) {
                 app.hub.restoreFromBatterySaver()
                 render()
             }

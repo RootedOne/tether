@@ -169,6 +169,11 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".data.ScheduledSmsReceiver" android:exported="false" />
+        <receiver android:name=".data.ExactAlarmPermissionReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".adb.AdbPairingReceiver" android:exported="false" />
         <!-- Pairing with Wireless debugging, started from the notification's code field (a few seconds to a minute). -->
         <service
