@@ -21,9 +21,10 @@
 | --- | --- | --- |
 | Shared Android core | `android/core` | Protocol code used by both Android apps: framing, the handshake (both sides), sealed records, message types, G.711 and Opus (Concentus) |
 | Android client | `android/client` | The iPhone app's job on a second Android phone: BLE central with L2CAP / GATT pipe and the iPhone's reconnect rules, self-managed Telecom calls, call audio with the ported playout buffer, the five tabs, notifications. See [ANDROID-CLIENT.md](ANDROID-CLIENT.md) |
-| Android app | `android/app` | BLE peripheral and foreground service (`link/`), sync of SMS, contacts and call log (`data/`), Telecom: the default-dialer InCallService, call screening and a self-managed test line (`telecom/`), the audio bridge to the helper (`audio/`), in-app Wireless debugging pairing (`adb/`), the Share VPN proxy, its own small UI |
+| Android app | `android/app` | BLE peripheral and foreground service (`link/`), sync of SMS, contacts and call log (`data/`), `BOOT_COMPLETED` helper-health detection, Emergency Battery Saver, scheduled SMS alarms, Telecom: the default-dialer InCallService, call screening and a self-managed test line (`telecom/`), the audio bridge to the helper (`audio/`), in-app Wireless debugging pairing (`adb/`), the Share VPN proxy, its own small UI |
 | Shell helper | `android/helper` | Started by the app as the shell user over the phone's own Wireless debugging. Captures the call downlink and injects the uplink through Android's call-audio interception API (with fallbacks), and changes network settings an app may not (mobile data, hotspot, tethering, airplane mode, network mode, data SIM) |
-| iOS app | `ios/Tether` | SwiftUI: Recents, Contacts with Favourites, Keypad, Messages, Link. CallKit for calls, AVAudioEngine with voice processing and Opus for audio, local notifications |
+| iOS app | `ios/Tether` | SwiftUI: Recents, Contacts with Favourites, Keypad, Messages (categories, starred, scheduled, OTP copy), Link (telemetry, USSD cards, safeguards). CallKit for calls, AVAudioEngine with voice processing and Opus for audio, local notifications, ActivityKit controller |
+| iOS Live Activity | `ios/TetherWidget`, `ios/TetherShared` | Optional iOS 16.1+ Widget Extension and shared `ActivityAttributes` for Lock Screen and Dynamic Island link/battery/SIM status (omitted in the `Tether-NoWidget` scheme) |
 | TetherCore | `ios/TetherCore` | Swift package with everything testable without UI: framing, the handshake, sealed records, message types, the CoreBluetooth central (`TetherLink`), the playout buffer, number matching and search, rich-text and one-time-code detection. Also a macOS test central (`tether-central`) and the vector generator |
 | Protocol | `protocol/` | [PROTOCOL.md](../protocol/PROTOCOL.md): transport, handshake, records, every message; `vectors.json`: crypto and framing test vectors both sides reproduce |
 | Tools | `tools/` | `reinstall-ios.sh` (build, sign, install), `dbg.sh` (adb debug hooks), helper scripts, a Mac test central |
@@ -59,7 +60,7 @@ GATT between the links and drop the session). Between sessions it only pulses an
 a waiting iPhone app connect (see protocol/PROTOCOL.md §1).
 
 The SIM phone finishes each GATT record before choosing the next one, so pending call events and audio can go ahead of
-queued sync pages. The sync uses smaller pages for texts, calls, contacts and history IDs on GATT. New call states
+queued sync pages and unsolicited `x.tether.telemetry/1` delta frames. The sync uses smaller pages for texts, calls, contacts and history IDs on GATT. New call states
 briefly defer unsent sync records while keeping the sync in order. An individual record already being sent, such as
 one with a large contact photo, still has to finish.
 

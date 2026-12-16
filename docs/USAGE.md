@@ -85,6 +85,7 @@ there is no way to put Tether in the button list of the Contacts app or to make 
   confirmation shows that it is sent as a text and about how many SMS it takes (the quotes make it UCS-2, so long or
   Persian messages take several). The other side sees that text, unless their messaging app shows it as a reaction.
   Deleting a message also deletes the reaction texts shown on it.
+- **Categories, Starred, and Scheduled** (iPhone): filter conversations by **All**, **Personal**, **Banks**, **OTP**, or **Ads** (with optional auto-mute for Iranian promotional texts such as `لغو۱۱`). One-time codes in Persian, Arabic-Indic, or Latin digits copy as ASCII `0-9`. Long-press a bubble to star it, or tap the clock icon to schedule an SMS on the Android phone (up to 5,000 characters, 400 days ahead, 50 queued). On Android 12+, allow Alarms & reminders in Settings if prompted so scheduled texts fire on time in deep Doze.
 - Search finds names, numbers and message text.
 
 ## Contacts and Recents
@@ -106,7 +107,9 @@ there is no way to put Tether in the button list of the Contacts app or to make 
 Link tab › **Phone tools** (shown when the Android phone's Tether supports it):
 
 - **Carrier codes**: type a code such as a balance check (`*123#`) here or on the **Keypad** (the call button sends it
-  as a carrier code, not a call), pick the SIM and send. The exchange opens as a conversation: your code, the
+  as a carrier code, not a call), pick the SIM and send. On the iPhone, **Link** also offers quick-action presets for
+  Hamrah-e Aval (MCI), Irancell, and Rightel (balance, remaining internet, recharge) with parsed RTL summary cards and a
+  toggle for raw output. The exchange opens as a conversation: your code, the
   carrier's answer and, when the carrier shows a menu (`1. Balance 2. Packages…`), a field for your choice; **Cancel**
   closes the menu, **Done** closes the sheet (and an open menu with it). 30 s per answer. Only `*` / `#` codes are
   accepted. Carrier codes may cost money.
@@ -114,6 +117,13 @@ Link tab › **Phone tools** (shown when the Android phone's Tether supports it)
   stops when you switch it off, tap Stop in its notification or unlock it.
 - **Ringer**: Ring, Vibrate or Silent. Silent needs Do Not Disturb access for Tether on the Android phone (Settings ›
   Notifications › Do Not Disturb); without it the iPhone shows the reason.
+
+- **Safeguards and battery saver**: on the iPhone, **Link › Safeguards** configures Live Activities / Dynamic Island
+  (iOS 16.1+), a **Left-Behind alert** (default 25 s delay; suppressed for manual disconnect, Airplane Mode, or Bluetooth
+  off), promotional SMS muting, and Day 5 / Day 6 sideload renewal reminders. If the Android shell helper stopped after
+  a reboot, **Link** and the dialer show a warning banner until you re-arm it on the Android phone. On the Android phone,
+  **Emergency Battery Saver** (default 15 %) disables Wi-Fi Hotspot when discharging into BLE-only survival mode (or warns
+  you to switch it off manually if the helper is offline) and restores above threshold + 5 %.
 
 ## Internet sharing
 

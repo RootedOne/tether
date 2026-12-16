@@ -24,7 +24,7 @@ The wire rules are in [protocol/PROTOCOL.md §7](../protocol/PROTOCOL.md#7-exten
 | Handlers run on | one extension thread (never a link's reader) | the main thread | the main thread |
 | Example | `EchoExtension` (`x.tether.echo`) | `EchoExtension` | `EchoExtension` |
 
-Every side registers the built-in `x.tether.echo` (link diagnostics: round trip, clock offset, transport). Read its
+Every side registers the built-in `x.tether.echo` (link diagnostics: round trip, clock offset, transport). The Android phone and iPhone app also register `x.tether.telemetry/1` (delta-encoded SIM, battery, hotspot, VPN, helper health, and battery-saver status; see [protocol/PROTOCOL.md §7.10](../protocol/PROTOCOL.md#710-built-in-xtethertelemetry-version-1)). Read the echo
 code next to this page: `android/core/src/main/java/app/tether/core/ext/EchoExtension.kt` and
 `ios/TetherCore/Sources/TetherCore/EchoExtension.swift`.
 

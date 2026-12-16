@@ -88,7 +88,8 @@ General › VPN & Device Management › your Apple account › Trust. iOS 16 and
 
 | | Free account | Paid developer program |
 | --- | --- | --- |
-| Signature valid for | 7 days: run `tools/reinstall-ios.sh` again before it ends (data and pairing are kept) | 1 year |
+| Signature valid for | 7 days: run `tools/reinstall-ios.sh` again before it ends (data and pairing are kept; the app reminds you on Day 5 and Day 6) | 1 year (renewal reminders suppressed when > 30 days remain or under TrollStore) |
+| Live Activities widget (`TetherWidget`) | Uses a second App ID; build the `Tether-NoWidget` scheme (or set `TETHER_ENABLE_LIVE_ACTIVITIES = NO` in `Local.xcconfig`) if you hit the 3-App-ID limit | Supported (set `TETHER_APP_GROUP` and `TETHER_WIDGET_ENTITLEMENTS` if using a shared App Group) |
 | Sender pictures in message notifications (Communication Notifications entitlement) | Not allowed: the script builds without it automatically | Yes |
 | Default calling app on iOS 18.2+ (`com.apple.developer.calling-app`, same build variant) | Not allowed: built without it | Yes |
 | Everything else | Same | Same |
@@ -100,6 +101,8 @@ The Link tab shows how many days the current signature has left.
 ```bash
 cd ios && xcodegen generate
 xcodebuild -project Tether.xcodeproj -scheme Tether -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -skipMacroValidation build
+# Or without the Live Activities widget extension (1 App ID):
+xcodebuild -project Tether.xcodeproj -scheme Tether-NoWidget -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -skipMacroValidation build
 ```
 
 ## 5. Tests

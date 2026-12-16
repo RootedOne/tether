@@ -84,9 +84,11 @@ account is involved, and the project never sees your Apple ID. A free Apple ID i
 implies, whichever tool you use:
 
 - The app must be **refreshed every 7 days** (the tool re-signs it). If you miss it the app stops opening until you
-  refresh; your texts, settings and pairing stay.
+  refresh; your texts, settings and pairing stay. Tether schedules optional local reminders on Day 5 and Day 6 (suppressed
+  automatically under TrollStore or a paid certificate valid longer than 30 days).
 - At most **3 sideloaded apps** at a time per free Apple ID (SideStore itself counts as one), and 10 new app ids per
-  week.
+  week. The standard IPA bundles `TetherWidget` for Live Activities (using an extra App ID); if you are near the limit,
+  install the single-App-ID `Tether-NoWidget` IPA instead.
 - Turn on **Developer Mode** once: Settings › Privacy & Security › Developer Mode (iOS 16+), restart.
 - Some tools ask you to trust the profile: Settings › General › VPN & Device Management › your Apple ID › Trust.
 - In some countries Apple's signing servers are only reachable with a VPN on the computer or phone that signs.

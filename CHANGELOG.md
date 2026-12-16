@@ -5,6 +5,28 @@
 ### iPhone
 
 - Keypad: holding the delete key clears the whole number, as in Tether Client (#101).
+- Live Activities and Dynamic Island (iOS 16.1+, `TetherWidget`): compact SIM 1/SIM 2 signal, Android battery, hotspot/VPN, and helper-offline status with update throttling, stale/end handling on prolonged disconnect, and fresh restart on foreground entry after iOS's 8-hour cap. Added the single-App-ID `Tether-NoWidget` scheme (`TETHER_ENABLE_LIVE_ACTIVITIES = NO`) for free Apple IDs near the 3-App-ID limit.
+- Smart Persian SMS engine (`SmsClassifier` + persistent FNV-1a `SmsAnalysisCache` off the main actor): All, Personal, Banks, OTP, and Ads filters with optional auto-mute for promotional patterns (such as `لغو۱۱`), plus Persian/Arabic-Indic/Latin OTP extraction normalized to ASCII `0-9` with one-tap Copy Code in threads and notifications.
+- Messages parity: added **Starred Messages** and **Scheduled Messages** views and scheduling sheet (up to 5,000 characters, 400 days ahead, 50 queued).
+- Iranian carrier USSD quick-action cards (Hamrah-e Aval, Irancell, Rightel) in **Link** with parsed RTL summary cards and a raw-output toggle.
+- Pocket safeguards and sideload guard: Left-Behind disconnect alert (configurable grace window, default 25 s; suppressed for manual disconnect, Airplane Mode, or Bluetooth off), helper-offline warning banner in **Link** and before dialing, and Day 5 / Day 6 sideload renewal reminders (suppressed on TrollStore and certificates valid longer than 30 days).
+- Stabilization: cleared CallKit's Live Activity deferral (`setCallKitActivating(false)`) and flushed queued updates on missed, remotely ended, answered-elsewhere, failed/cancelled outgoing, and link-lost paths; fixed the `SendableClosureCaptures` warning in `CallController`; matched out-of-service signal bars between §5 `status` and `x.tether.telemetry/1`; audited SwiftUI views for `WithPerceptionTracking` escaping reads (including Messages search hit rows and selection); replaced the invalid `megaphone.slash` SF Symbol with `bell.slash` and verified all symbols against iOS 16 CoreGlyphs; restored the `Copy code <code>` accessibility label; placed **Safeguards** below **Phone** / **Call audio** in **Link**; and scoped USSD summary cards to Iranian carriers, IRR/IRT amounts, or Persian/Arabic text so generic carrier replies stay verbatim.
+
+### Android phone
+
+- Reboot and helper-health detection: added a `BOOT_COMPLETED` receiver and passive checks for the `uid 2000` shell helper, pushing `dead_after_reboot` status to iOS on reconnect and offering a one-tap re-arm action.
+- Emergency Battery Saver mode: configurable threshold (default 15 %) that disables Wi-Fi Hotspot via the helper into BLE-only survival mode while discharging, degrades gracefully when the helper is offline (pushing an urgent alert to prompt manual shutoff), and restores with a +5 % hysteresis (persisting manual-restore suppression across restarts and clearing it when charging/above restore threshold or disabled).
+- Scheduled SMS hardening: Android 12+ `SCHEDULE_EXACT_ALARM` fallback with a Settings prompt when exact alarms are denied, and an atomic 50-item pending cap matching iOS (replacing an existing `id` is allowed).
+- Mapped out-of-service SIM state `"none"` to `"out"` in `x.tether.telemetry/1` snapshots and removed an unreachable branch in `TelemetryThrottle`.
+
+### Android client
+
+- Already includes starred and scheduled SMS, message categories, OTP copy, and low-battery alerts; does not yet include the Phase 1 iOS UI additions (Live Activities, `x.tether.telemetry/1` subscriber, Left-Behind alert, Iranian carrier USSD cards, or ad auto-mute).
+
+### Protocol
+
+- Added the backward-compatible `x.tether.telemetry/1` extension (§7.10) for delta-encoded SIM, battery, hotspot, VPN share, helper health, and battery-saver state with 5 s debouncing, urgent bypass, and lower (bulk) priority on GATT links.
+- Documented the 50-item queued cap for `sms.schedule` (§5).
 
 ### Call audio
 

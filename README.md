@@ -88,10 +88,12 @@ other clients and tools on the same link.
   missed-call badge. Previously synced texts, recents and contacts stay visible if the SIM phone temporarily
   cannot read them.
 - **Notifications** for texts and missed calls, with quick reply.
-- **Link tab**: battery and signal of each SIM, and remote switches for mobile data, the data SIM, Wi-Fi hotspot,
-  Bluetooth tethering, airplane mode, network mode, and "Share VPN" (use the Android phone's VPN from the iPhone).
-- **Phone tools**: carrier codes such as a balance check (USSD) on either SIM, "Find phone" (the Android phone rings
-  loudly) and its ringer mode.
+- **Link tab**: battery and signal of each SIM, remote switches for mobile data, the data SIM, Wi-Fi hotspot,
+  Bluetooth tethering, airplane mode, network mode, and "Share VPN" (use the Android phone's VPN from the iPhone), plus
+  on the iPhone: delta telemetry (`x.tether.telemetry/1`), Live Activities / Dynamic Island (iOS 16.1+), Left-Behind
+  disconnect alert, helper-offline warning after Android reboot, and Day 5/6 sideload renewal reminders.
+- **Phone tools**: carrier codes such as a balance check (USSD) on either SIM (with Hamrah-e Aval, Irancell, and Rightel
+  quick-action presets and RTL summaries on iPhone), "Find phone" (the Android phone rings loudly) and its ringer mode.
 - **The Android phone on its own** (iPhone away): Tether is a complete phone app there too: a call screen with mute,
   keypad, hold, swap, call waiting, speaker / Bluetooth and the screen dark at the ear, a dial pad with a Call button
   per SIM and recent calls, and missed-call notifications ([USAGE](docs/USAGE.md#the-android-phone-on-its-own)).
