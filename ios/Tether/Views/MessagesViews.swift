@@ -56,11 +56,11 @@ struct MessagesView: View {
      * must open the conversation); several rows (the two-finger swipe) start selecting with them. A search hit's tag is
      * a message id, never kept as a conversation: its conversation opens.
      */
-    private var listSelection: Binding<Set<Int64>> {
+    private func listSelection(hits: [Sms]) -> Binding<Set<Int64>> {
         Binding(get: { selecting ? selection : [] }, set: { new in
             if selecting { selection = new; return }
             if !search.isEmpty {
-                if let id = new.first, let hit = searchHits.first(where: { $0.id == id }) { path = [hit.thread] }
+                if let id = new.first, let hit = hits.first(where: { $0.id == id }) { path = [hit.thread] }
                 return
             }
             if new.count > 1 {
@@ -95,8 +95,12 @@ struct MessagesView: View {
     @ViewBuilder private var bodyContent: some View {
         let deletingTitle = deleting.map { model.displayName($0.address) } ?? ""
         let blockingTitle = blocking.map { model.displayName($0) } ?? ""
+        let selectedItems = selecting ? selected : []
+        let hitRows: [(sms: Sms, sender: String)] = (!search.isEmpty && !selecting)
+            ? searchHits.map { ($0, model.displayName($0.addr)) }
+            : []
         NavigationStack(path: $path) {
-            messagesList
+            messagesList(hitRows: hitRows)
             .listStyle(.plain)
             .accessibilityIdentifier("messages.list")
             .environment(\.editMode, $editMode)
@@ -119,14 +123,14 @@ struct MessagesView: View {
                     Text("\(model.unreadTotal) unread messages will be marked as read here, on your Android phone and on your other devices.")
                 }
             }
-            .confirmationDialog("\(selected.count) Selected", isPresented: $confirmDeleteSelected, titleVisibility: .visible) {
-                Button(selected.count == 1 ? LocalizedStringKey("Delete Conversation") : LocalizedStringKey("Delete \(selected.count) Conversations"),
+            .confirmationDialog("\(selectedItems.count) Selected", isPresented: $confirmDeleteSelected, titleVisibility: .visible) {
+                Button(selectedItems.count == 1 ? LocalizedStringKey("Delete Conversation") : LocalizedStringKey("Delete \(selectedItems.count) Conversations"),
                        role: .destructive) {
-                    model.deleteConversations(selected.map(\.thread))
+                    model.deleteConversations(selectedItems.map(\.thread))
                     finishSelecting()
                 }
             } message: {
-                Text(selected.count == 1 ? LocalizedStringKey("This conversation will be deleted from your Android phone and all your devices.")
+                Text(selectedItems.count == 1 ? LocalizedStringKey("This conversation will be deleted from your Android phone and all your devices.")
                      : LocalizedStringKey("These conversations will be deleted from your Android phone and all your devices."))
             }
             .confirmationDialog(deletingTitle,
@@ -262,23 +266,21 @@ struct MessagesView: View {
             .sorted { $0.date > $1.date }.prefix(200).map { $0 }
     }
 
-    @ViewBuilder private var messagesList: some View {
+    @ViewBuilder private func messagesList(hitRows: [(sms: Sms, sender: String)]) -> some View {
         // A tap on a row opens it, two fingers swiped down the rows select them (listSelection).
-        List(selection: listSelection) {
+        List(selection: listSelection(hits: hitRows.map(\.sms))) {
             WithPerceptionTracking {
                 // Search hits are messages, whose ids must not mix with the selected conversations' ids.
                 if !search.isEmpty && !selecting {
-                    let hits = searchHits
-                    if hits.isEmpty { Text("No results").foregroundStyle(.secondary) }
-                    ForEach(hits) { m in
-                        let senderName = model.displayName(m.addr)
-                        NavigationLink(value: m.thread) {
+                    if hitRows.isEmpty { Text("No results").foregroundStyle(.secondary) }
+                    ForEach(hitRows, id: \.sms.id) { row in
+                        NavigationLink(value: row.sms.thread) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(senderName).font(.subheadline.weight(.semibold))
-                                Text(MessageText.plain(m.body)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                                Text(row.sender).font(.subheadline.weight(.semibold))
+                                Text(MessageText.plain(row.sms.body)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
-                        .accessibilityIdentifier("searchHit.\(m.id)")
+                        .accessibilityIdentifier("searchHit.\(row.sms.id)")
                     }
                 } else {
                     if !selecting && !model.conversations.isEmpty {
@@ -860,6 +862,7 @@ struct Bubble: View {
                     .background(Color(.tertiarySystemFill), in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text("Copy code \(code)"))
                 .padding(.leading, 8)
             }
             if model.isStarred(message.id) {

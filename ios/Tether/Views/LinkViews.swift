@@ -72,7 +72,6 @@ struct LinkView: View {
                             }
 
                             SigningSection()
-                            SafeguardsSection()
 
                             if model.helperOfflineAfterReboot {
                                 Section {
@@ -252,6 +251,8 @@ struct LinkView: View {
                                     }
                                 }
                             }
+
+                            SafeguardsSection()
 
                             PhoneLinksSection()
 
@@ -1006,13 +1007,12 @@ struct PhoneToolsSection: View {
     @State private var showRawUssd = false
 
     private var chosenSub: Int? { sub ?? status.defaultSub ?? status.sims.first?.sub }
-    private var activeCarrier: IranCarrier {
-        if let pickedCarrier { return pickedCarrier }
+    private var detectedCarrier: IranCarrier? {
         let selectedName = status.sims.first(where: { $0.sub == chosenSub })?.carrier
         return selectedName.flatMap { IranCarrier.detect(from: $0) }
             ?? IranCarrier.detect(from: status.sims.map(\.carrier))
-            ?? .mci
     }
+    private var activeCarrier: IranCarrier { pickedCarrier ?? detectedCarrier ?? .mci }
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 
@@ -1073,7 +1073,8 @@ struct PhoneToolsSection: View {
                         HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Waiting for the carrier…").foregroundStyle(.secondary) }
                     } else if let r = ussdResult {
                         let raw = r.ok ? (r.text ?? "") : (r.err ?? String(localized: "No answer"))
-                        if r.ok, !showRawUssd, let parsed = IranUssdParser.parse(raw, carrier: activeCarrier) {
+                        let parsed = r.ok ? IranUssdParser.parse(raw, carrier: pickedCarrier ?? detectedCarrier).flatMap { $0.shouldDisplayCard ? $0 : nil } : nil
+                        if !showRawUssd, let parsed {
                             VStack(alignment: .leading, spacing: 6) {
                                 UssdSummaryCard(summary: parsed)
                                 Button("Raw") { showRawUssd = true }
@@ -1084,7 +1085,7 @@ struct PhoneToolsSection: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(raw)
                                     .font(.callout).foregroundStyle(r.ok ? Color.primary : Color.red).textSelection(.enabled)
-                                if r.ok, IranUssdParser.parse(raw, carrier: activeCarrier) != nil {
+                                if parsed != nil {
                                     Button("Summary") { showRawUssd = false }
                                         .font(.caption)
                                         .buttonStyle(.borderless)

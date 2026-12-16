@@ -35,9 +35,11 @@ struct UssdSheet: View {
                 WithPerceptionTracking {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10) {
+                            let detectedCarrier = model.status.flatMap { IranCarrier.detect(from: $0.sims.map(\.carrier)) }
                             ForEach(model.ussdLines) { line in
                                 if !line.fromMe, !line.failed, !showRaw,
-                                   let summary = IranUssdParser.parse(line.text) {
+                                   let summary = IranUssdParser.parse(line.text, carrier: detectedCarrier),
+                                   summary.shouldDisplayCard {
                                     UssdSummaryCard(summary: summary)
                                         .accessibilityIdentifier("ussd.answer")
                                         .id(line.id)
@@ -107,8 +109,16 @@ struct UssdSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(showRaw ? LocalizedStringKey("Summary") : LocalizedStringKey("Raw")) { showRaw.toggle() }
-                        .font(.subheadline)
+                    WithPerceptionTracking {
+                        let detectedCarrier = model.status.flatMap { IranCarrier.detect(from: $0.sims.map(\.carrier)) }
+                        let hasCard = model.ussdLines.contains {
+                            !$0.fromMe && !$0.failed && (IranUssdParser.parse($0.text, carrier: detectedCarrier)?.shouldDisplayCard == true)
+                        }
+                        if hasCard {
+                            Button(showRaw ? LocalizedStringKey("Summary") : LocalizedStringKey("Raw")) { showRaw.toggle() }
+                                .font(.subheadline)
+                        }
+                    }
                 }
                 ToolbarItem(placement: .cancellationAction) {
                     WithPerceptionTracking {
@@ -134,6 +144,15 @@ extension IranCarrier {
         case .irancell: return "Irancell"
         case .rightel: return "Rightel"
         }
+    }
+}
+
+extension UssdSummary {
+    /// Only replace raw carrier text with the structured card for Iranian carriers, IRR/IRT amounts, or Persian/Arabic text.
+    var shouldDisplayCard: Bool {
+        if carrier != nil { return true }
+        if items.contains(where: { $0.value.hasSuffix(" IRR") || $0.value.hasSuffix(" IRT") }) { return true }
+        return raw.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) || (0xFB50...0xFEFF).contains($0.value) }
     }
 }
 

@@ -8,9 +8,10 @@ final class MessagesUITests: TetherUITestCase {
     func testListShowsConversations() {
         launch()
         openMessages()
-        for t in [1, 2, 3, 4, 5, 6] { wait(conversation(t), "conversation \(t) missing from the list") }
+        wait(conversation(1), "conversation 1 missing from the list")
         XCTAssertTrue(text("Sara Ahmadi").exists)
         XCTAssertTrue(text("Perfect, see you there").exists, "the last message is the row's preview")
+        for t in [5, 2, 6, 3, 4] { scrollTo(conversation(t)) }
     }
 
     /// 1.3.1 broke this: the list's selection binding was on outside Edit, so a tap selected the row instead of
