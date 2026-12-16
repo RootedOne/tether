@@ -42,7 +42,11 @@ data class SimTelemetry(
             if (sl !in 0..3 || sg < -1 || sg > 10) return null
             val cr = o.opt("cr") as? String ?: return null
             val nt = (o.opt("nt") as? String)?.takeIf { it.isNotEmpty() }
-            val sv = (o.opt("sv") as? String)?.takeIf { it in VALID_SERVICE }
+            val sv = when (val raw = (o.opt("sv") as? String)?.takeIf { it.isNotEmpty() }) {
+                "none", "out" -> "out"
+                in VALID_SERVICE -> raw
+                else -> null
+            }
             return SimTelemetry(sl = sl, sg = sg.coerceIn(-1, 4), cr = cr, nt = nt, sv = sv)
         }
 
@@ -318,7 +322,6 @@ class TelemetryThrottle(
         val elapsed = if (lastSentAtMs == Long.MIN_VALUE) Long.MAX_VALUE else now - lastSentAtMs
         if (prev != null && !effectiveUrgent && elapsed < minIntervalMs) {
             pendingDirty = true
-            if (effectiveUrgent) pendingUrgent = true
             return Decision.Defer
         }
         seq += 1

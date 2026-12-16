@@ -6,10 +6,15 @@ import TetherCore
 @MainActor
 final class LiveActivityController {
     private var policy = LiveActivityPolicy()
-    private var callKitActivating = false
+    private(set) var callKitActivating = false
     private var userEnabled = true
     private var lastIsForeground = true
     private var deferredArgs: (connected: Bool, deviceName: String, status: StatusBody?, telemetry: TelemetryState?, net: NetState?, isForeground: Bool)?
+    var hasDeferredUpdate: Bool { deferredArgs != nil }
+    #if DEBUG
+    var testSystemState: LiveActivityPolicy.SystemActivityState = .active
+    var testSink: ((LiveActivityPolicy.Decision, LiveActivityPolicy.Snapshot) -> Void)?
+    #endif
     private var staleTask: Task<Void, Never>?
     private var endTask: Task<Void, Never>?
 
@@ -34,8 +39,10 @@ final class LiveActivityController {
     func setCallKitActivating(_ active: Bool) {
         guard callKitActivating != active else { return }
         callKitActivating = active
+        LinkJournal.shared.add("live-activity: callKitActivating=\(active)")
         if !active, let args = deferredArgs {
             deferredArgs = nil
+            LinkJournal.shared.add("live-activity: flushing deferred update")
             update(
                 connected: args.connected,
                 deviceName: args.deviceName,
@@ -60,6 +67,25 @@ final class LiveActivityController {
     ) {
         self.userEnabled = userEnabled
         self.lastIsForeground = isForeground
+        #if DEBUG
+        if AppModel.runningTests {
+            guard let sink = testSink else { return }
+            let snapshot = Self.makeSnapshot(connected: connected, stale: false, status: status, telemetry: telemetry, net: net)
+            let decision = policy.evaluate(
+                next: snapshot,
+                now: now,
+                callKitActivating: callKitActivating,
+                enabled: userEnabled,
+                activityState: testSystemState,
+                isForeground: isForeground
+            )
+            if case .deferForCallKit = decision {
+                deferredArgs = (connected, deviceName, status, telemetry, net, isForeground)
+            }
+            sink(decision, snapshot)
+            return
+        }
+        #endif
         guard Self.isEnabledInBuild, !AppModel.runningTests else { return }
         guard #available(iOS 16.1, *) else { return }
 
@@ -73,7 +99,7 @@ final class LiveActivityController {
             return
         }
 
-        let snapshot = makeSnapshot(connected: connected, stale: false, status: status, telemetry: telemetry, net: net)
+        let snapshot = Self.makeSnapshot(connected: connected, stale: false, status: status, telemetry: telemetry, net: net)
         let allowed = userEnabled && ActivityAuthorizationInfo().areActivitiesEnabled
         switch policy.evaluate(
             next: snapshot,
@@ -87,18 +113,22 @@ final class LiveActivityController {
             break
         case .deferForCallKit:
             deferredArgs = (connected, deviceName, status, telemetry, net, isForeground)
-        case .update:
+            LinkJournal.shared.add("live-activity: deferred (callKitActivating)")
+        case .update(let urgent):
             let name = deviceName.isEmpty ? "Android" : deviceName
+            LinkJournal.shared.add("live-activity: update (urgent=\(urgent))")
             Task { [weak self] in
                 await self?.publish(deviceName: name, snapshot: snapshot)
             }
         case .restart:
             let name = deviceName.isEmpty ? "Android" : deviceName
+            LinkJournal.shared.add("live-activity: restart")
             Task { [weak self] in
                 await self?.restart(deviceName: name, snapshot: snapshot)
             }
         case .end:
             cancelDisconnectTimers()
+            LinkJournal.shared.add("live-activity: end")
             Task { [weak self] in
                 await self?.endAllAsync()
             }
@@ -108,6 +138,11 @@ final class LiveActivityController {
     func endAll() {
         cancelDisconnectTimers()
         deferredArgs = nil
+        callKitActivating = false
+        #if DEBUG
+        testSink = nil
+        testSystemState = .active
+        #endif
         policy.reset()
         guard Self.isEnabledInBuild, !AppModel.runningTests else { return }
         guard #available(iOS 16.1, *) else { return }
@@ -118,7 +153,7 @@ final class LiveActivityController {
 
     // MARK: - Helpers
 
-    private func makeSnapshot(
+    static func makeSnapshot(
         connected: Bool,
         stale: Bool,
         status: StatusBody?,
@@ -135,12 +170,12 @@ final class LiveActivityController {
             let s1 = sorted[0]
             let fallback1 = status?.sims.first(where: { $0.slot == s1.sl })?.name ?? "SIM \(s1.sl + 1)"
             sim1Carrier = s1.cr.isEmpty ? fallback1 : s1.cr
-            sim1Signal = max(0, min(4, s1.sg))
+            sim1Signal = (s1.sv == nil || s1.sv == "in") ? max(0, min(4, s1.sg)) : 0
             if sorted.count > 1 {
                 let s2 = sorted[1]
                 let fallback2 = status?.sims.first(where: { $0.slot == s2.sl })?.name ?? "SIM \(s2.sl + 1)"
                 sim2Carrier = s2.cr.isEmpty ? fallback2 : s2.cr
-                sim2Signal = max(0, min(4, s2.sg))
+                sim2Signal = (s2.sv == nil || s2.sv == "in") ? max(0, min(4, s2.sg)) : 0
             } else {
                 sim2Carrier = nil
                 sim2Signal = nil
@@ -149,11 +184,11 @@ final class LiveActivityController {
             let sorted = sSims.sorted { $0.slot < $1.slot }
             let s1 = sorted[0]
             sim1Carrier = s1.carrier.isEmpty ? s1.name : s1.carrier
-            sim1Signal = max(0, min(4, s1.signal))
+            sim1Signal = s1.hasService ? max(0, min(4, s1.signal)) : 0
             if sorted.count > 1 {
                 let s2 = sorted[1]
                 sim2Carrier = s2.carrier.isEmpty ? s2.name : s2.carrier
-                sim2Signal = max(0, min(4, s2.signal))
+                sim2Signal = s2.hasService ? max(0, min(4, s2.signal)) : 0
             } else {
                 sim2Carrier = nil
                 sim2Signal = nil
@@ -212,7 +247,7 @@ final class LiveActivityController {
         staleTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: staleDelay)
             guard !Task.isCancelled, let self else { return }
-            let staleSnapshot = self.makeSnapshot(connected: false, stale: true, status: status, telemetry: telemetry, net: net)
+            let staleSnapshot = Self.makeSnapshot(connected: false, stale: true, status: status, telemetry: telemetry, net: net)
             let allowed = self.userEnabled && ActivityAuthorizationInfo().areActivitiesEnabled
             switch self.policy.evaluate(
                 next: staleSnapshot,

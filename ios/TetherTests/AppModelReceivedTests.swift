@@ -535,6 +535,13 @@ final class AppModelReceivedTests: XCTestCase {
         feed(m, wireJSON(MsgType.smsScheduled, #"{"items":[{"id":"s1","to":"+989121234567","body":"سلام","at":1800000000000,"sub":1}]}"#))
         feed(m, wire(MsgType.callsBatch, CallsBatchW(items: [CallEntry(id: 1, num: "+989121234567", date: 1763800000000, dur: 0, type: 3, sub: 1)], more: false)))
         feed(m, wireJSON(MsgType.lists, #"{"blocked":["+989120000000"],"muted":[],"system":false}"#))
+        feed(m, wireJSON(MsgType.contactsBatch, #"{"items":[{"id":1,"name":"Sara Test","phones":[{"n":"+10000000003","type":"mobile"}],"emails":["sara@example.com"],"starred":true}],"more":false,"version":"v1","full":true}"#))
+        feed(m, wireJSON(MsgType.callList, #"{"calls":[{"cid":"c2","num":"+10000000002","state":"active","dir":"out","hold":false,"elsewhere":true,"where":"iPad"}]}"#))
+        m.callScreen = CallScreen(uuid: UUID(), number: "+10000000001", name: "Sara Test", state: "active", incoming: false, sub: 1)
+        m.showCallScreen = false
+        m.notice = "Sample notice"
+        m.lastError = "Sample error"
+        let sampleContact = m.data.contacts.first ?? Contact(id: 1, name: "Sara Test", phones: [Phone(n: "+10000000003")], emails: ["sara@example.com"], starred: true)
         m.startUssd("*140*11#", sub: 1)
         feed(m, wireJSON(MsgType.ussdResult, #"{"ok":true,"text":"اعتبار شما 50000 ریال است","session":true}"#))
 
@@ -542,14 +549,26 @@ final class AppModelReceivedTests: XCTestCase {
         let views: [AnyView] = [
             AnyView(LinkView()),
             AnyView(BlockedListView()),
+            AnyView(FirstCallView()),
             AnyView(MessagesView()),
             AnyView(ThreadView(thread: 91)),
             AnyView(StarredMessagesView()),
             AnyView(ScheduledMessagesView()),
             AnyView(ScheduleSmsSheet(initialTo: "+989121234567", initialBody: "Hi", sub: 1)),
+            AnyView(ComposeView(initialTo: "+10000000001", initialBody: "Hi") { _ in }),
             AnyView(UssdSheet()),
             AnyView(RecentsView()),
             AnyView(KeypadView()),
+            AnyView(ContactsView()),
+            AnyView(ContactDetailView(contact: sampleContact)),
+            AnyView(AddContactView()),
+            AnyView(EditContactView(contact: sampleContact)),
+            AnyView(ContactImportView()),
+            AnyView(InCallView()),
+            AnyView(ReturnToCallBanner()),
+            AnyView(RemoteCallBanner()),
+            AnyView(StatusStrip()),
+            AnyView(RootView()),
         ]
         for view in views {
             let root = view

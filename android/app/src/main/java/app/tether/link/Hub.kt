@@ -59,6 +59,11 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     companion object {
         const val TAG = "Tether"
         const val PAGE_WEIGHT = 12_000
+        internal fun mapTelemetryService(service: String?): String = when (service) {
+            "out", "none" -> "out"
+            "emergency", "off" -> service
+            else -> "in"
+        }
         /** Before the phone-mic setting: "mute this phone's microphone during bridged calls" (true reads as "mute"). */
         const val PREF_MIC_MUTE = "phone_mic_mute"
         /** "This phone's microphone during bridged calls": MicPath.Setting auto (default) | mute | open (issue #2). */
@@ -144,7 +149,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
 
     fun setEcoConfig(config: EmergencyBatterySaver.Config) {
         EmergencyBatterySaver.saveConfig(app.prefs, config)
-        if (!config.enabled && ecoState.active) {
+        if (!config.enabled && ecoState != EmergencyBatterySaver.State()) {
             ecoState = EmergencyBatterySaver.State()
             EmergencyBatterySaver.saveState(app.prefs, ecoState)
         }
@@ -161,10 +166,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
 
     fun telemetrySnapshot(): TelemetryState {
         val sims = app.sims.sims().map { s ->
-            val sv = when (s.optString("service", "in")) {
-                "out", "emergency", "off" -> s.optString("service")
-                else -> "in"
-            }
+            val sv = mapTelemetryService(s.optString("service", "in"))
             SimTelemetry(
                 sl = s.optInt("slot"),
                 sg = if (sv == "in") s.optInt("signal") else 0,
@@ -220,7 +222,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             )
             ecoState = next
             if (next != prev) {
-                EmergencyBatterySaver.saveState(app.prefs, next)
+                EmergencyBatterySaver.saveState(app.prefs, next, sync = true)
                 refresh()
             }
             when (action) {
@@ -233,7 +235,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                             val stillOn = st?.has("hotspot") == true && st.optBoolean("hotspot")
                             if (st == null || err.isNotEmpty() || stillOn) {
                                 ecoState = EmergencyBatterySaver.onHotspotDisableFailed(ecoState)
-                                EmergencyBatterySaver.saveState(app.prefs, ecoState)
+                                EmergencyBatterySaver.saveState(app.prefs, ecoState, sync = true)
                                 LinkLog.add("emergency battery saver: helper failed to turn off hotspot ($err), prompting manual shutoff")
                                 refresh()
                             } else if (st.has("hotspot")) {
@@ -281,7 +283,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         bg {
             val prev = ecoState
             ecoState = EmergencyBatterySaver.onManualRestore(prev)
-            EmergencyBatterySaver.saveState(app.prefs, ecoState)
+            EmergencyBatterySaver.saveState(app.prefs, ecoState, sync = true)
             refresh()
             if (prev.restoreHotspotOnExit && helper.connected) {
                 slowBg {
@@ -539,12 +541,25 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             // A test client's text is never kept (it would be sent later, for real).
             T.SMS_SCHEDULE -> bg {
                 val now = System.currentTimeMillis()
-                val err = Scheduled.invalid(m.b, now)
-                // A time already past (or a client clock behind this phone's): sent now, not counted as missed.
-                if (err == null && !dry(c)) app.scheduled.put(Scheduled.of(m.b).let { it.copy(err = null, at = maxOf(it.at, now)) })
-                Log.i(TAG, "sms.schedule in ${(m.b.optLong("at") - now) / 60_000} min -> ${if (dry(c)) "dry run: not kept" else err ?: "kept"}")
-                sendScheduled(c, m.id, err ?: if (dry(c)) "dry run: not kept" else null)
-                if (err == null && !dry(c)) sendDueScheduled()
+                val isDry = dry(c)
+                val err = synchronized(scheduleLock) {
+                    val existing = app.scheduled.list()
+                    val id = m.b.optString("id")
+                    val invalid = Scheduled.invalid(
+                        m.b,
+                        now,
+                        pendingCount = existing.size,
+                        isReplacement = existing.any { it.id == id },
+                    )
+                    // A time already past (or a client clock behind this phone's): sent now, not counted as missed.
+                    if (invalid == null && !isDry) {
+                        app.scheduled.put(Scheduled.of(m.b).let { it.copy(err = null, at = maxOf(it.at, now)) })
+                    }
+                    invalid
+                }
+                Log.i(TAG, "sms.schedule in ${(m.b.optLong("at") - now) / 60_000} min -> ${if (isDry) "dry run: not kept" else err ?: "kept"}")
+                sendScheduled(c, m.id, err ?: if (isDry) "dry run: not kept" else null)
+                if (err == null && !isDry) sendDueScheduled()
             }
             T.SMS_UNSCHEDULE -> bg { if (!dry(c)) app.scheduled.remove(m.b.optString("id")); sendScheduled(c, m.id, null) }
             // A conversation was read on a client: mark it read here and tell the other devices.
@@ -600,7 +615,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                     share.sharing = on
                 } else if (what == "hotspot" && on) {
                     ecoState = EmergencyBatterySaver.onManualHotspotEnable(ecoState)
-                    EmergencyBatterySaver.saveState(app.prefs, ecoState)
+                    EmergencyBatterySaver.saveState(app.prefs, ecoState, sync = true)
                     refresh()
                 }
                 val err = helper.ensureRunning()

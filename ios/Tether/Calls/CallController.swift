@@ -242,7 +242,13 @@ final class CallController: NSObject {
         provider.reportNewIncomingCall(with: uuid, update: update) { error in
             LinkJournal.shared.add("CallKit incoming report: \(error.map { "\($0)" } ?? "ok")")
             Task { @MainActor in
-                guard let error else { then(); return }
+                guard let error else {
+                    if !self.answeredHere.contains(uuid) {
+                        self.model.liveActivity.setCallKitActivating(false)
+                    }
+                    then()
+                    return
+                }
                 self.model.liveActivity.setCallKitActivating(false)
                 NSLog("[calls] report incoming failed: %@", "\(error)")
                 // CallKit refused it (Focus filter, too many calls…): forget the binding, so that if the call is
@@ -258,6 +264,7 @@ final class CallController: NSObject {
     }
 
     private func reportEnded(_ uuid: UUID, _ reason: CXCallEndedReason) {
+        model.liveActivity.setCallKitActivating(false)
         provider.reportCall(with: uuid, endedAt: Date(), reason: reason)
     }
 
@@ -504,6 +511,7 @@ final class CallController: NSObject {
             if model.callScreen == nil { model.showCallScreen = false; if flash { model.flash(String(localized: "Call ended")) } }
         }
         if !hasCalls && toneCall == nil {
+            model.liveActivity.setCallKitActivating(false)
             model.audio.stop()
             speakerWanted = false
             lastLoggedRoute = nil
@@ -562,6 +570,7 @@ final class CallController: NSObject {
         holdRequested.removeAll(); dialWatchdog?.cancel(); pendingNumber = ""; cancelledNumber = ""
         model.callScreen = nil
         model.showCallScreen = false
+        model.liveActivity.setCallKitActivating(false)
         model.audio.stop()
         if callKitRebuildPending { rebuildCallKit("after link lost") }
     }
@@ -624,7 +633,7 @@ final class CallController: NSObject {
         #endif
         let action = CXStartCallAction(call: uuid, handle: CXHandle(type: .phoneNumber, value: clean))
         action.contactIdentifier = model.name(for: clean)
-        model.liveActivity.setCallKitActivating(true)
+        if !audioSessionActive { model.liveActivity.setCallKitActivating(true) }
         request(action) { error in
             NSLog("[calls] start failed: %@", "\(error)")
             self.model.liveActivity.setCallKitActivating(false)
@@ -632,14 +641,17 @@ final class CallController: NSObject {
         }
     }
 
+    private struct ActionBox: @unchecked Sendable { let action: CXCallAction }
+
     /// Runs [action] as a CallKit transaction; when CallKit no longer knows our provider, sets it up again and tries
     /// once more (the action's copy: a transaction takes an action only once). [failed] runs on the main actor.
     private func request(_ action: CXCallAction, retried: Bool = false, failed: @escaping @MainActor (Error) -> Void) {
+        let boxed = ActionBox(action: action)
         controller.request(CXTransaction(action: action)) { error in
             guard let error else { return }
             Task { @MainActor in
-                if !retried, Self.lostProvider(error), let again = action.copy() as? CXCallAction {
-                    self.rebuildCallKit("CallKit no longer knew this app's provider (\(type(of: action)))")
+                if !retried, Self.lostProvider(error), let again = boxed.action.copy() as? CXCallAction {
+                    self.rebuildCallKit("CallKit no longer knew this app's provider (\(type(of: boxed.action)))")
                     if !self.callKitRebuildPending { self.request(again, retried: true, failed: failed); return }
                 }
                 failed(error)
@@ -700,6 +712,7 @@ extension CallController: CXProviderDelegate {
             self.reportedConnecting.removeAll(); self.reportedConnected.removeAll(); self.startPerformed.removeAll()
             self.remote.removeAll(); self.hungUp.reset(); self.answers.reset(); self.endedHere.removeAll()
             self.audioSessionActive = false; self.speakerWanted = false
+            self.model.liveActivity.setCallKitActivating(false)
             self.model.callScreen = nil
             self.model.audio.stop()
             if self.callKitRebuildPending { self.rebuildCallKit("after reset") }
@@ -784,7 +797,7 @@ extension CallController {
 
     func performAnswer(_ uuid: UUID) {
         answeredHere.insert(uuid)
-        model.liveActivity.setCallKitActivating(true)
+        if !audioSessionActive { model.liveActivity.setCallKitActivating(true) }
         CallAudio.configureSession()
         Microphone.checkForCall("answer")
         if mirrored.remove(uuid) == nil, let cid = cids[uuid] {

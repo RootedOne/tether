@@ -20,6 +20,7 @@ object EmergencyBatterySaver {
     const val PREF_RESTORE_HOTSPOT = "eco_restore_hotspot"
     const val PREF_RESTORE_OFFERED = "eco_restore_offered"
     const val PREF_MANUAL_HOTSPOT = "eco_manual_hotspot"
+    const val PREF_SUPPRESSED = "eco_suppressed"
 
     data class Config(
         val enabled: Boolean = true,
@@ -135,16 +136,17 @@ object EmergencyBatterySaver {
         active = prefs.getBoolean(PREF_ACTIVE, false),
         restoreHotspotOnExit = prefs.getBoolean(PREF_RESTORE_HOTSPOT, false),
         restoreOffered = prefs.getBoolean(PREF_RESTORE_OFFERED, false),
-        suppressedUntilAbove = false,
+        suppressedUntilAbove = prefs.getBoolean(PREF_SUPPRESSED, false),
         manualHotspotShutoffRequired = prefs.getBoolean(PREF_MANUAL_HOTSPOT, false),
     )
 
-    fun saveState(prefs: SharedPreferences, state: State) {
-        prefs.edit()
+    fun saveState(prefs: SharedPreferences, state: State, sync: Boolean = false) {
+        val editor = prefs.edit()
             .putBoolean(PREF_ACTIVE, state.active)
             .putBoolean(PREF_RESTORE_HOTSPOT, state.restoreHotspotOnExit)
             .putBoolean(PREF_RESTORE_OFFERED, state.restoreOffered)
+            .putBoolean(PREF_SUPPRESSED, state.suppressedUntilAbove)
             .putBoolean(PREF_MANUAL_HOTSPOT, state.manualHotspotShutoffRequired)
-            .apply()
+        if (sync) editor.commit() else editor.apply()
     }
 }

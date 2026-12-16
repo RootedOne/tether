@@ -1093,6 +1093,9 @@ struct ComposeView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let suggestionRows: [(name: String, number: String, formatted: String)] = to.isEmpty
+            ? []
+            : suggestions.map { (name: $0.0, number: $0.1, formatted: model.formatted($0.1)) }
         NavigationStack {
             Form {
                 Section {
@@ -1101,12 +1104,12 @@ struct ComposeView: View {
                         .autocorrectionDisabled().focused($field, equals: .to)
                         .accessibilityIdentifier("compose.to")
                         .submitLabel(.next).onSubmit { field = .message }
-                    if !to.isEmpty {
-                        ForEach(suggestions, id: \.1) { name, number in
-                            Button { to = number; field = .message } label: {
-                                VStack(alignment: .leading) { Text(name); Text(model.formatted(number)).font(.caption).foregroundStyle(.secondary) }
+                    if !suggestionRows.isEmpty {
+                        ForEach(suggestionRows, id: \.number) { entry in
+                            Button { to = entry.number; field = .message } label: {
+                                VStack(alignment: .leading) { Text(entry.name); Text(entry.formatted).font(.caption).foregroundStyle(.secondary) }
                             }
-                            .accessibilityIdentifier("compose.suggestion.\(number)")
+                            .accessibilityIdentifier("compose.suggestion.\(entry.number)")
                         }
                     }
                 }

@@ -42,8 +42,15 @@ class ScheduledSmsTest {
         assertEquals("bad id", Scheduled.invalid(b(id = ""), now))
         assertEquals("empty recipient", Scheduled.invalid(b(to = " "), now))
         assertEquals("empty text", Scheduled.invalid(b(body = ""), now))
+        assertNull(Scheduled.invalid(b(body = "x".repeat(5000)), now))
         assertEquals("text too long", Scheduled.invalid(b(body = "x".repeat(5001)), now))
+        assertNull(Scheduled.invalid(b(at = now + 400L * 24 * 3600 * 1000), now))
+        assertEquals("bad time", Scheduled.invalid(b(at = now + 400L * 24 * 3600 * 1000 + 1), now))
         assertEquals("bad time", Scheduled.invalid(b(at = now + 401L * 24 * 3600 * 1000), now))
+        assertNull(Scheduled.invalid(b(), now, pendingCount = Scheduled.MAX_PENDING - 1))
+        assertEquals("too many scheduled texts", Scheduled.invalid(b(), now, pendingCount = Scheduled.MAX_PENDING))
+        assertNull("replacing an existing id succeeds at cap",
+            Scheduled.invalid(b(), now, pendingCount = Scheduled.MAX_PENDING, isReplacement = true))
     }
 
     @Test fun jsonRoundTrip() {

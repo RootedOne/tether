@@ -203,4 +203,12 @@ class TelemetryExtensionTest {
         val bytes2 = TelemetryDelta(seq = 1, ts = 100L, bat = 50).canonicalBytes()
         assertArrayEquals(bytes1, bytes2)
     }
+
+    @Test fun simTelemetryNormalizesServiceStates() {
+        for ((wire, expected) in listOf("in" to "in", "out" to "out", "none" to "out", "emergency" to "emergency", "off" to "off", "bogus" to null)) {
+            val sim = SimTelemetry.fromJson(JSONObject().put("sl", 0).put("sg", 3).put("cr", "MCI").put("sv", wire))
+            assertNotNull(sim)
+            assertEquals("wire=$wire", expected, sim!!.sv)
+        }
+    }
 }

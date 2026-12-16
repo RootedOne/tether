@@ -157,7 +157,12 @@ public struct TelemetryDelta: Codable, Equatable, Hashable, Sendable {
             }
             let nt = try? c.decodeIfPresent(String.self, forKey: .nt)
             let rawSv = try? c.decodeIfPresent(String.self, forKey: .sv)
-            let sv = ["in", "out", "emergency", "off"].contains(rawSv ?? "") ? rawSv : nil
+            let sv: String?
+            switch rawSv {
+            case "none", "out": sv = "out"
+            case "in", "emergency", "off": sv = rawSv
+            default: sv = nil
+            }
             sim = SimTelemetry(sl: sl, sg: sg, cr: cr, nt: nt, sv: sv)
         }
         enum SimKeys: String, CodingKey { case sl, sg, cr, nt, sv }

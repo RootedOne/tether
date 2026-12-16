@@ -11,16 +11,20 @@ struct ContactsView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let favourites = model.favourites
+        let contacts = filtered
+        let isEmpty = model.data.contacts.isEmpty
+        let isConnected = model.linkState.isConnected
         NavigationStack {
             List {
                 // Favourites first, as in the Phone app (the Android phone's starred contacts).
-                if search.isEmpty && !model.favourites.isEmpty {
+                if search.isEmpty && !favourites.isEmpty {
                     Section("Favourites") {
-                        ForEach(model.favourites) { c in FavouriteRow(contact: c) }
+                        ForEach(favourites) { c in FavouriteRow(contact: c) }
                     }
                 }
-                Section(search.isEmpty && !model.favourites.isEmpty ? "All Contacts" : "") {
-                    ForEach(filtered) { c in
+                Section(search.isEmpty && !favourites.isEmpty ? "All Contacts" : "") {
+                    ForEach(contacts) { c in
                         NavigationLink {
                             ContactDetailView(contact: c)
                         } label: {
@@ -37,7 +41,7 @@ struct ContactsView: View {
             .listStyle(.plain)
             .accessibilityIdentifier("contacts.list")
             .overlay {
-                if model.data.contacts.isEmpty { EmptyStateView("No contacts", systemImage: "person.crop.circle") }
+                if isEmpty { EmptyStateView("No contacts", systemImage: "person.crop.circle") }
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search contacts"))
             .scrollDismissesKeyboard(.immediately)
@@ -45,12 +49,14 @@ struct ContactsView: View {
             .navigationTitle("Contacts")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        Button { hideKeyboard(); adding = true } label: { Label("New contact", systemImage: "person.badge.plus") }
-                        Button { hideKeyboard(); importing = true } label: { Label("Import from iPhone", systemImage: "square.and.arrow.down") }
-                    } label: { Image(systemName: "plus").accessibilityLabel(Text("Add")) }
-                    .disabled(!model.linkState.isConnected)
-                    .accessibilityIdentifier("contacts.add")
+                    WithPerceptionTracking {
+                        Menu {
+                            Button { hideKeyboard(); adding = true } label: { Label("New contact", systemImage: "person.badge.plus") }
+                            Button { hideKeyboard(); importing = true } label: { Label("Import from iPhone", systemImage: "square.and.arrow.down") }
+                        } label: { Image(systemName: "plus").accessibilityLabel(Text("Add")) }
+                        .disabled(!isConnected)
+                        .accessibilityIdentifier("contacts.add")
+                    }
                 }
             }
             .sheet(isPresented: $adding) { AddContactView().environment(\.appModel, AppModel.shared).environment(\.router, Router.shared) }
@@ -115,17 +121,22 @@ struct ContactDetailView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let current = contact
+        let phoneRows = current.phones.map { (phone: $0, formatted: model.formatted($0.n)) }
+        let blocked = current.phones.contains { model.isBlocked($0.n) }
+        let isConnected = model.linkState.isConnected
         List {
             Section {
                 VStack(spacing: 10) {
-                    Avatar(name: contact.name, photo: contact.photo, size: 96)
-                    Text(contact.name).font(.title2.weight(.semibold))
+                    Avatar(name: current.name, photo: current.photo, size: 96)
+                    Text(current.name).font(.title2.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
             }
             Section {
-                ForEach(contact.phones, id: \.self) { p in
+                ForEach(phoneRows, id: \.phone) { entry in
+                    let p = entry.phone
                     HStack {
                         VStack(alignment: .leading) {
                             Group {
@@ -133,7 +144,7 @@ struct ContactDetailView: View {
                                 else { Text(LocalizedStringKey(p.type.capitalized)) }
                             }
                             .font(.caption).foregroundStyle(.secondary)
-                            Text(model.formatted(p.n)).environment(\.layoutDirection, .leftToRight)
+                            Text(entry.formatted).environment(\.layoutDirection, .leftToRight)
                         }
                         Spacer()
                         Button { openThread(p.n) } label: { Image(systemName: "message.fill").accessibilityLabel(Text("Message")) }.buttonStyle(.borderless)
@@ -141,51 +152,50 @@ struct ContactDetailView: View {
                             .buttonStyle(.borderless).padding(.leading, 12)
                     }
                 }
-                ForEach(contact.emails, id: \.self) { e in
+                ForEach(current.emails, id: \.self) { e in
                     VStack(alignment: .leading) {
                         Text("Email").font(.caption).foregroundStyle(.secondary)
                         Text(e)
                     }
                 }
             }
-            if !contact.phones.isEmpty {
+            if !current.phones.isEmpty {
                 Section {
                     // Like Contacts: one row for the whole contact (all of its numbers).
-                    let blocked = contact.phones.contains { model.isBlocked($0.n) }
                     Button(role: blocked ? nil : .destructive) {
-                        if blocked { for p in contact.phones where model.isBlocked(p.n) { model.setBlocked(p.n, false) } }
+                        if blocked { for p in current.phones where model.isBlocked(p.n) { model.setBlocked(p.n, false) } }
                         else { confirmBlock = true }
                     } label: {
                         Text(blocked ? "Unblock this Caller" : "Block this Caller").foregroundStyle(blocked ? Color.accentColor : .red)
                     }
-                    .disabled(!model.linkState.isConnected)
+                    .disabled(!isConnected)
                     .accessibilityIdentifier("contact.block")
                 }
             }
         }
         .accessibilityIdentifier("contact.detail")
-        .confirmationDialog(contact.name, isPresented: $confirmBlock, titleVisibility: .visible) {
-            Button("Block Contact", role: .destructive) { for p in contact.phones { model.setBlocked(p.n, true) } }
+        .confirmationDialog(current.name, isPresented: $confirmBlock, titleVisibility: .visible) {
+            Button("Block Contact", role: .destructive) { for p in current.phones { model.setBlocked(p.n, true) } }
         } message: {
             Text("You will not receive phone calls or messages from people on the block list.")
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button { model.setStarred(contact.id, !contact.starred) } label: {
-                    Image(systemName: contact.starred ? "star.fill" : "star").foregroundStyle(contact.starred ? .yellow : .accentColor)
+                Button { model.setStarred(current.id, !current.starred) } label: {
+                    Image(systemName: current.starred ? "star.fill" : "star").foregroundStyle(current.starred ? .yellow : .accentColor)
                 }
-                .accessibilityLabel(Text(contact.starred ? "Remove from Favourites" : "Add to Favourites"))
-                .disabled(!model.linkState.isConnected)
+                .accessibilityLabel(Text(current.starred ? "Remove from Favourites" : "Add to Favourites"))
+                .disabled(!isConnected)
                 .accessibilityIdentifier("contact.star")
             }
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Edit") { editing = true }.disabled(!model.linkState.isConnected)
+                Button("Edit") { editing = true }.disabled(!isConnected)
                     .accessibilityIdentifier("contact.edit")
             }
         }
         .sheet(isPresented: $editing) {
-            EditContactView(contact: contact).environment(\.appModel, AppModel.shared).environment(\.router, Router.shared)
+            EditContactView(contact: current).environment(\.appModel, AppModel.shared).environment(\.router, Router.shared)
         }
     }
 
@@ -269,6 +279,7 @@ struct EditContactView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
+        let isConnected = model.linkState.isConnected
         NavigationStack {
             Form {
                 Section {
@@ -317,7 +328,7 @@ struct EditContactView: View {
                         model.updateContact(id: contact.id, name: name.trimmingCharacters(in: .whitespaces), phones: ps, emails: es)
                         dismiss()
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !model.linkState.isConnected)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !isConnected)
                 }
             }
             .onAppear {

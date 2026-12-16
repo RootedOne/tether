@@ -353,7 +353,7 @@ struct LinkView: View {
 }
 
 /// The audio helper can be running even when the carrier call carries audio in only one direction.
-private struct FirstCallView: View {
+struct FirstCallView: View {
     @Environment(\.appModel) private var model
 
     private enum Check: Int, CaseIterable {
@@ -858,24 +858,29 @@ struct TelemetryStatusSection: View {
         let t = model.telemetryState
         let battery = t?.bat ?? status.battery
         let charging = t?.chg ?? status.charging
+        let mergedSims: [SimInfo] = status.sims.map { sim in
+            let tSim = t?.sims?.first { $0.sl == sim.slot }
+            let mergedService = tSim?.sv ?? sim.service
+            let hasService = mergedService == nil || mergedService == "in"
+            let rawSignal = tSim?.sg ?? sim.signal
+            return SimInfo(
+                slot: sim.slot,
+                sub: sim.sub,
+                name: sim.name,
+                carrier: tSim?.cr.isEmpty == false ? (tSim?.cr ?? sim.carrier) : sim.carrier,
+                signal: hasService ? max(0, min(4, rawSignal)) : 0,
+                net: tSim?.nt ?? sim.net,
+                service: mergedService,
+                roaming: sim.roaming,
+                country: sim.country
+            )
+        }
         Section("Phone") {
             LabeledContent("Battery") {
                 Text("\(battery)%" + (charging ? " ⚡︎" : ""))
                     .environment(\.layoutDirection, .leftToRight)
             }
-            ForEach(status.sims) { sim in
-                let tSim = t?.sims?.first { $0.sl == sim.slot }
-                let mergedSim = SimInfo(
-                    slot: sim.slot,
-                    sub: sim.sub,
-                    name: sim.name,
-                    carrier: tSim?.cr.isEmpty == false ? (tSim?.cr ?? sim.carrier) : sim.carrier,
-                    signal: tSim?.sg ?? sim.signal,
-                    net: tSim?.nt ?? sim.net,
-                    service: tSim?.sv ?? sim.service,
-                    roaming: sim.roaming,
-                    country: sim.country
-                )
+            ForEach(mergedSims) { mergedSim in
                 LabeledContent {
                     HStack(spacing: 6) {
                         SimStatus(sim: mergedSim, showName: false)

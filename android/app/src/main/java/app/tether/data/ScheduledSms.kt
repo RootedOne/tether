@@ -26,6 +26,7 @@ data class Scheduled(val id: String, val to: String, val body: String, val at: L
         /** The longest text, and the furthest time, a client may schedule (refused beyond them). */
         const val MAX_BODY = 5000
         const val MAX_AHEAD_MS = 400L * 24 * 3600 * 1000
+        const val MAX_PENDING = 50
         /** A text not sent within this long after its time (the phone was off) is not sent late: it fails with [MISSED]. */
         const val LATE_MS = 60 * 60_000L
         const val MISSED = "missed: the Android phone was off or asleep at its time"
@@ -34,12 +35,13 @@ data class Scheduled(val id: String, val to: String, val body: String, val at: L
             if (o.has("sub")) o.getInt("sub") else null, o.optString("err").takeIf { it.isNotEmpty() })
 
         /** Why a `sms.schedule` body is refused, or null. */
-        fun invalid(b: JSONObject, now: Long): String? = when {
+        fun invalid(b: JSONObject, now: Long, pendingCount: Int = 0, isReplacement: Boolean = false): String? = when {
             b.optString("id").let { it.isEmpty() || it.length > 64 } -> "bad id"
             b.optString("to").isBlank() -> "empty recipient"
             b.optString("body").isEmpty() -> "empty text"
             b.optString("body").length > MAX_BODY -> "text too long"
             b.optLong("at") <= 0 || b.optLong("at") > now + MAX_AHEAD_MS -> "bad time"
+            !isReplacement && pendingCount >= MAX_PENDING -> "too many scheduled texts"
             else -> null
         }
     }

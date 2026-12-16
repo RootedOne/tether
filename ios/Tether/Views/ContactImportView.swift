@@ -24,6 +24,7 @@ struct ContactImportView: View {
 
     @ViewBuilder private var bodyContent: some View {
         let run = model.contactImport
+        let isConnected = model.linkState.isConnected
         NavigationStack {
             Group {
                 if let run { progress(run) } else { selection }
@@ -43,7 +44,7 @@ struct ContactImportView: View {
                         if run.finished { Button("Done") { dismiss() } }
                     } else {
                         Button("Import (\(chosen.count))") { model.importContacts(candidates.filter { chosen.contains($0.id) }) }
-                            .disabled(chosen.isEmpty || !model.linkState.isConnected)
+                            .disabled(chosen.isEmpty || !isConnected)
                     }
                 }
             }
@@ -86,7 +87,7 @@ struct ContactImportView: View {
                     Button(chosen.count == candidates.count ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
                         chosen = chosen.count == candidates.count ? [] : Set(candidates.map(\.id))
                     }
-                    ForEach(candidates) { c in row(c) }
+                    ForEach(candidates) { c in WithPerceptionTracking { row(c) } }
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         if duplicates > 0 { Text("Duplicates skipped: \(duplicates)") }
@@ -140,6 +141,7 @@ struct ContactImportView: View {
 
     private func load() async {
         #if DEBUG
+        if AppModel.runningTests { return }
         if AppModel.demoMode { show(Self.demoContacts); return }   // screenshots: the Simulator's own contacts are not read
         #endif
         if CNContactStore.authorizationStatus(for: .contacts) == .notDetermined {

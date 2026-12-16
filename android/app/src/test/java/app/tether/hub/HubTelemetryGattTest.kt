@@ -2,6 +2,7 @@ package app.tether.hub
 
 import app.tether.core.Ext
 import app.tether.core.T
+import app.tether.link.EmergencyBatterySaver
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -89,5 +90,41 @@ class HubTelemetryGattTest {
         } finally {
             c.close()
         }
+    }
+
+    @Test fun scheduledSmsCapsAtFiftyAndAllowsReplacement() {
+        val c = FakeClient(app).connect()
+        try {
+            c.await(T.STATUS)
+            val at = System.currentTimeMillis() + 3_600_000L
+            for (i in 1..50) {
+                val r = c.ask(T.SMS_SCHEDULE, JSONObject().put("id", "s$i").put("to", "+10000000001").put("body", "hi $i").put("at", at), T.SMS_SCHEDULED)
+                assertEquals("", r.b.optString("err"))
+            }
+            assertEquals(50, app.scheduled.list().size)
+
+            val overflow = c.ask(T.SMS_SCHEDULE, JSONObject().put("id", "s51").put("to", "+10000000001").put("body", "nope").put("at", at), T.SMS_SCHEDULED)
+            assertEquals("too many scheduled texts", overflow.b.optString("err"))
+            assertEquals(50, app.scheduled.list().size)
+
+            val replace = c.ask(T.SMS_SCHEDULE, JSONObject().put("id", "s50").put("to", "+10000000001").put("body", "updated").put("at", at), T.SMS_SCHEDULED)
+            assertEquals("", replace.b.optString("err"))
+            assertEquals("updated", app.scheduled.list().first { it.id == "s50" }.body)
+        } finally {
+            c.close()
+        }
+    }
+
+    @Test fun disablingEcoConfigClearsPersistedSuppression() {
+        app.hub.onBatteryChanged(15, charging = false)
+        app.hub.restoreFromBatterySaver()
+        val end = System.currentTimeMillis() + 3000
+        while (!app.hub.ecoState.suppressedUntilAbove && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertTrue(app.hub.ecoState.suppressedUntilAbove)
+        assertTrue(app.prefs.getBoolean(EmergencyBatterySaver.PREF_SUPPRESSED, false))
+
+        app.hub.setEcoConfig(EmergencyBatterySaver.Config(enabled = false, thresholdPct = 15))
+        assertEquals(false, app.hub.ecoState.suppressedUntilAbove)
+        assertEquals(false, app.prefs.getBoolean(EmergencyBatterySaver.PREF_SUPPRESSED, false))
     }
 }

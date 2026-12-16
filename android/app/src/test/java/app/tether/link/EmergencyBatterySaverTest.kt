@@ -123,4 +123,70 @@ class EmergencyBatterySaverTest {
         assertFalse(cleared.active)
         assertFalse(cleared.manualHotspotShutoffRequired)
     }
+
+    @Test fun mapTelemetryServiceNormalizesAllStates() {
+        assertEquals("in", Hub.mapTelemetryService("in"))
+        assertEquals("out", Hub.mapTelemetryService("out"))
+        assertEquals("out", Hub.mapTelemetryService("none"))
+        assertEquals("emergency", Hub.mapTelemetryService("emergency"))
+        assertEquals("off", Hub.mapTelemetryService("off"))
+        assertEquals("in", Hub.mapTelemetryService(null))
+    }
+
+    @Test fun manualSuppressionPersistsAcrossReloadAndClearsAboveRestoreThreshold() {
+        val backing = mutableMapOf<String, Any?>()
+        val prefs = java.lang.reflect.Proxy.newProxyInstance(
+            android.content.SharedPreferences::class.java.classLoader,
+            arrayOf(android.content.SharedPreferences::class.java),
+        ) { _, method, args ->
+            when (method.name) {
+                "getBoolean" -> (backing[args[0] as String] as? Boolean) ?: (args[1] as Boolean)
+                "getInt" -> (backing[args[0] as String] as? Int) ?: (args[1] as Int)
+                "edit" -> {
+                    val staged = mutableMapOf<String, Any?>()
+                    lateinit var editor: android.content.SharedPreferences.Editor
+                    editor = java.lang.reflect.Proxy.newProxyInstance(
+                        android.content.SharedPreferences.Editor::class.java.classLoader,
+                        arrayOf(android.content.SharedPreferences.Editor::class.java),
+                    ) { _, em, ea ->
+                        when (em.name) {
+                            "putBoolean", "putInt" -> { staged[ea[0] as String] = ea[1]; editor }
+                            "apply" -> { backing.putAll(staged); null }
+                            "commit" -> { backing.putAll(staged); true }
+                            else -> editor
+                        }
+                    } as android.content.SharedPreferences.Editor
+                    editor
+                }
+                else -> null
+            }
+        } as android.content.SharedPreferences
+
+        val cfg = EmergencyBatterySaver.Config(enabled = true, thresholdPct = 15, autoRestore = true)
+        val entered = EmergencyBatterySaver.evaluate(cfg, EmergencyBatterySaver.State(), 14, charging = false, hotspotCurrentlyOn = true).first
+        val restored = EmergencyBatterySaver.onManualRestore(entered)
+        assertTrue(restored.suppressedUntilAbove)
+        EmergencyBatterySaver.saveState(prefs, restored, sync = true)
+        assertEquals(true, backing[EmergencyBatterySaver.PREF_SUPPRESSED])
+
+        // Simulated process restart while still discharging at <= threshold
+        val reloaded = EmergencyBatterySaver.loadState(prefs)
+        assertFalse(reloaded.active)
+        assertTrue(reloaded.suppressedUntilAbove)
+        val afterRestart = EmergencyBatterySaver.evaluate(cfg, reloaded, 13, charging = false, hotspotCurrentlyOn = true)
+        assertEquals(EmergencyBatterySaver.Action.NONE, afterRestart.second)
+        assertFalse(afterRestart.first.active)
+        assertTrue(afterRestart.first.suppressedUntilAbove)
+
+        // Recovery above restoreThreshold (20%) clears suppression and persists false
+        val recovered = EmergencyBatterySaver.evaluate(cfg, afterRestart.first, 20, charging = false, hotspotCurrentlyOn = true).first
+        assertFalse(recovered.suppressedUntilAbove)
+        EmergencyBatterySaver.saveState(prefs, recovered, sync = true)
+        assertFalse(EmergencyBatterySaver.loadState(prefs).suppressedUntilAbove)
+
+        // Subsequent drop to 15% re-arms survival mode
+        val retriggered = EmergencyBatterySaver.evaluate(cfg, EmergencyBatterySaver.loadState(prefs), 15, charging = false, hotspotCurrentlyOn = true)
+        assertEquals(EmergencyBatterySaver.Action.ENTER_SURVIVAL, retriggered.second)
+        assertTrue(retriggered.first.active)
+    }
 }

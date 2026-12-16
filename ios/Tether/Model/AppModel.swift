@@ -693,8 +693,9 @@ final class AppModel {
             switch problem {
             case .emptyRecipient: scheduledSmsError = String(localized: "Enter a recipient number")
             case .emptyBody: scheduledSmsError = String(localized: "Enter a message")
+            case .bodyTooLong: scheduledSmsError = String(localized: "Message is too long (max 5000 characters)")
             case .inPast: scheduledSmsError = String(localized: "Pick a time at least 1 minute from now")
-            case .tooFar: scheduledSmsError = String(localized: "Pick a time within 1 year")
+            case .tooFar: scheduledSmsError = String(localized: "Pick a time within 400 days")
             case .queueFull: scheduledSmsError = String(localized: "Scheduled queue is full")
             }
             lastError = scheduledSmsError

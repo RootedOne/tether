@@ -7,7 +7,12 @@ final class ScheduledSmsTests: XCTestCase {
         XCTAssertEqual(ScheduleValidator.validate(to: "  ", body: "hi", at: now.addingTimeInterval(3600), now: now), .emptyRecipient)
         XCTAssertEqual(ScheduleValidator.validate(to: "+10000000001", body: " \n ", at: now.addingTimeInterval(3600), now: now), .emptyBody)
         XCTAssertEqual(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(30), now: now), .inPast)
-        XCTAssertEqual(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(400 * 86_400), now: now), .tooFar)
+        XCTAssertNil(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(60), now: now))
+        XCTAssertNil(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(400 * 86_400), now: now))
+        XCTAssertEqual(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(400 * 86_400 + 1), now: now), .tooFar)
+        XCTAssertNil(ScheduleValidator.validate(to: "+10000000001", body: String(repeating: "a", count: 5_000), at: now.addingTimeInterval(3600), now: now))
+        XCTAssertEqual(ScheduleValidator.validate(to: "+10000000001", body: String(repeating: "a", count: 5_001), at: now.addingTimeInterval(3600), now: now), .bodyTooLong)
+        XCTAssertNil(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(3600), now: now, pendingCount: 49))
         XCTAssertEqual(ScheduleValidator.validate(to: "+10000000001", body: "hi", at: now.addingTimeInterval(3600), now: now, pendingCount: 50), .queueFull)
         XCTAssertNil(ScheduleValidator.validate(to: "+10000000001", body: "سلام", at: now.addingTimeInterval(120), now: now))
     }

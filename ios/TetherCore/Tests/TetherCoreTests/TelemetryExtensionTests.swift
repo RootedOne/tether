@@ -134,4 +134,29 @@ final class TelemetryExtensionTests: XCTestCase {
         XCTAssertTrue(reg.route(try Control.header(good), good))
         XCTAssertEqual(handler.latest?.bat, 55)
     }
+
+    func testSimServiceNormalizationAndHasServiceParity() throws {
+        let first = Data("""
+        {"seq":1,"ts":1000,"sims":[
+          {"sl":0,"sg":3,"cr":"A","sv":"in"},
+          {"sl":1,"sg":2,"cr":"B","sv":"out"},
+          {"sl":2,"sg":2,"cr":"C","sv":"none"},
+          {"sl":3,"sg":1,"cr":"D","sv":"emergency"}
+        ]}
+        """.utf8)
+        XCTAssertEqual(try XCTUnwrap(JSONDecoder().decode(TelemetryDelta.self, from: first).sims).map(\.sv), ["in", "out", "out", "emergency"])
+
+        let second = Data("""
+        {"seq":2,"ts":1001,"sims":[
+          {"sl":0,"sg":0,"cr":"E","sv":"off"},
+          {"sl":1,"sg":4,"cr":"F","sv":"bogus"}
+        ]}
+        """.utf8)
+        XCTAssertEqual(try XCTUnwrap(JSONDecoder().decode(TelemetryDelta.self, from: second).sims).map(\.sv), ["off", nil])
+
+        XCTAssertTrue(SimInfo(slot: 0, sub: 1, name: "S1", carrier: "A", signal: 3, service: "in").hasService)
+        for state in ["out", "none", "emergency", "off"] {
+            XCTAssertFalse(SimInfo(slot: 0, sub: 1, name: "S1", carrier: "A", signal: 3, service: state).hasService, "expected no service for \(state)")
+        }
+    }
 }

@@ -140,4 +140,88 @@ final class CallControllerTests: XCTestCase {
         XCTAssertNil(m.callScreen)
         XCTAssertNil(m.audio.endTone)
     }
+
+    func testMissedAndRemotelyEndedIncomingCallClearsLiveActivityDeferral() {
+        let c = m.calls
+        let la = m.liveActivity
+        var seen: [(LiveActivityPolicy.Decision, Int?)] = []
+        la.testSink = { decision, snapshot in seen.append((decision, snapshot.batteryPct)) }
+        defer { la.endAll() }
+
+        // Incoming ring begins deferral; a telemetry update during CallKit reporting is deferred.
+        c.handle(call("ringing", dir: "in", cid: "c-miss"))
+        XCTAssertTrue(la.callKitActivating)
+        la.update(connected: true, deviceName: "Android", status: nil, telemetry: TelemetryState(bat: 61), net: nil, userEnabled: true)
+        XCTAssertEqual(seen.last?.0, .deferForCallKit)
+        XCTAssertTrue(la.hasDeferredUpdate)
+
+        // Remote hangup (missed call) clears deferral and immediately flushes the queued update.
+        c.handle(call("ended", dir: "in", cid: "c-miss"))
+        XCTAssertFalse(la.callKitActivating)
+        XCTAssertFalse(la.hasDeferredUpdate)
+        XCTAssertEqual(seen.last?.0, .update(urgent: true))
+        XCTAssertEqual(seen.last?.1, 61)
+    }
+
+    func testAnsweredBeforeActivateElsewhereAndLinkLostClearLiveActivityDeferral() {
+        let c = m.calls
+        let la = m.liveActivity
+        var seen: [(LiveActivityPolicy.Decision, Int?)] = []
+        la.testSink = { decision, snapshot in seen.append((decision, snapshot.batteryPct)) }
+        defer { la.endAll() }
+
+        // 1. Answered before CallKit activates audio, then remotely ended.
+        la.setCallKitActivating(true)
+        c.handle(call("ringing", dir: "in", cid: "c-ans"))
+        let uuid = try! XCTUnwrap(m.callScreen?.uuid)
+        c.performAnswer(uuid)
+        XCTAssertTrue(la.callKitActivating)
+        la.update(connected: true, deviceName: "Android", status: nil, telemetry: TelemetryState(bat: 52), net: nil, userEnabled: true)
+        XCTAssertTrue(la.hasDeferredUpdate)
+        c.handle(call("ended", dir: "in", cid: "c-ans"))
+        XCTAssertFalse(la.callKitActivating)
+        XCTAssertFalse(la.hasDeferredUpdate)
+        XCTAssertEqual(seen.last?.1, 52)
+
+        // 2. Answered elsewhere while ringing clears deferral.
+        c.handle(call("ringing", dir: "in", cid: "c-else"))
+        la.setCallKitActivating(true)
+        la.update(connected: true, deviceName: "Android", status: nil, telemetry: TelemetryState(bat: 43, eco: true), net: nil, userEnabled: true)
+        c.handle(CallInfo(cid: "c-else", num: "+10000000001", name: nil, state: "active", dir: "in", sub: nil, since: nil, cause: nil, hold: true, elsewhere: true, at: "iPad"))
+        XCTAssertFalse(la.callKitActivating)
+        XCTAssertFalse(la.hasDeferredUpdate)
+
+        // 3. Link lost during active deferral clears deferral.
+        la.setCallKitActivating(true)
+        la.update(connected: false, deviceName: "Android", status: nil, telemetry: TelemetryState(bat: 42), net: nil, userEnabled: true)
+        c.linkLost()
+        XCTAssertFalse(la.callKitActivating)
+        XCTAssertFalse(la.hasDeferredUpdate)
+    }
+
+    func testLiveActivitySnapshotZeroesSignalForOutOfServiceParity() {
+        let helper = HelperInfo(state: "running", up: true, down: true)
+        for state in ["none", "out", "emergency", "off"] {
+            let status = StatusBody(
+                device: "Android", battery: 80, charging: false,
+                sims: [SimInfo(slot: 0, sub: 1, name: "SIM 1", carrier: "MCI", signal: 4, service: state)],
+                defaultSub: 1, dialer: true, helper: helper, wifi: true, adbWifi: true
+            )
+            let fromStatus = LiveActivityController.makeSnapshot(connected: true, stale: false, status: status, telemetry: nil, net: nil)
+            XCTAssertEqual(fromStatus.sim1Signal, 0, "status service=\(state) must show 0 bars")
+
+            let telemetry = TelemetryState(sims: [SimTelemetry(sl: 0, sg: 4, cr: "MCI", sv: state == "none" ? "out" : state)])
+            let fromTelemetry = LiveActivityController.makeSnapshot(connected: true, stale: false, status: status, telemetry: telemetry, net: nil)
+            XCTAssertEqual(fromTelemetry.sim1Signal, 0, "telemetry sv=\(state) must show 0 bars")
+        }
+
+        let inStatus = StatusBody(
+            device: "Android", battery: 80, charging: false,
+            sims: [SimInfo(slot: 0, sub: 1, name: "SIM 1", carrier: "MCI", signal: 3, service: "in")],
+            defaultSub: 1, dialer: true, helper: helper, wifi: true, adbWifi: true
+        )
+        let inTelemetry = TelemetryState(sims: [SimTelemetry(sl: 0, sg: 3, cr: "MCI", sv: "in")])
+        XCTAssertEqual(LiveActivityController.makeSnapshot(connected: true, stale: false, status: inStatus, telemetry: nil, net: nil).sim1Signal, 3)
+        XCTAssertEqual(LiveActivityController.makeSnapshot(connected: true, stale: false, status: inStatus, telemetry: inTelemetry, net: nil).sim1Signal, 3)
+    }
 }

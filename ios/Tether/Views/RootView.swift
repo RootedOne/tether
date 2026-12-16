@@ -28,14 +28,22 @@ struct RootView: View {
         let pairReq = router.pairRequest
         let dialReq = router.dialRequest
         let pendingAlert: PendingAlert? = pairReq.map(PendingAlert.pair) ?? dialReq.map(PendingAlert.dial)
+        let lastError = model.lastError
+        let notice = model.notice
+        let isPaired = model.isPaired
+        let isConnected = model.linkState.isConnected
+        let missedCount = model.missedCount
+        let unreadTotal = model.unreadTotal
+        let dialWho: String? = dialReq.flatMap { model.name(for: $0.number) }
+        let dialFormatted: String = dialReq.map { model.formatted($0.number) } ?? ""
         VStack(spacing: 0) {
             ReturnToCallBanner()
             RemoteCallBanner()
-            if model.isPaired || router.tab != .link { StatusStrip() }
+            if isPaired || router.tab != .link { StatusStrip() }
             TabView(selection: $router.tab) {
                 RecentsView()
                     .tabItem { Label("Recents", systemImage: "clock") }
-                    .badge(model.missedCount)
+                    .badge(missedCount)
                     .tag(Router.Tab.recents)
                 ContactsView()
                     .tabItem { Label("Contacts", systemImage: "person.crop.circle") }
@@ -45,7 +53,7 @@ struct RootView: View {
                     .tag(Router.Tab.keypad)
                 MessagesView()
                     .tabItem { Label("Messages", systemImage: "message") }
-                    .badge(model.unreadTotal)
+                    .badge(unreadTotal)
                     .tag(Router.Tab.messages)
                 LinkView()
                     .tabItem { Label("Link", systemImage: "antenna.radiowaves.left.and.right") }
@@ -53,7 +61,7 @@ struct RootView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let err = model.lastError {
+            if let err = lastError {
                 Text(err)
                     .font(.footnote)
                     .padding(.horizontal, 14).padding(.vertical, 10)
@@ -64,7 +72,7 @@ struct RootView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let n = model.notice {
+            if let n = notice {
                 Label(n, systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 10)
@@ -79,22 +87,20 @@ struct RootView: View {
         )) { item in
             switch item {
             case .dial(let req):
-                let linked = model.linkState.isConnected
-                let who = model.name(for: req.number)
                 return Alert(
-                    title: Text("Call \(who ?? model.formatted(req.number))?"),
-                    message: Text(linked
-                        ? (who == nil ? "The call goes through your Android phone." : "\(model.formatted(req.number)) · through your Android phone.")
+                    title: Text("Call \(dialWho ?? dialFormatted)?"),
+                    message: Text(isConnected
+                        ? (dialWho == nil ? "The call goes through your Android phone." : "\(dialFormatted) · through your Android phone.")
                         : "The Android phone is not connected. Keep it nearby and open the Link tab, then call from the Keypad."),
-                    primaryButton: .default(Text(linked ? "Call" : "Show in Keypad")) {
-                        if linked { model.call(req.number) } else { router.keypadNumber = req.number }
+                    primaryButton: .default(Text(isConnected ? "Call" : "Show in Keypad")) {
+                        if isConnected { model.call(req.number) } else { router.keypadNumber = req.number }
                     },
                     secondaryButton: .cancel { router.keypadNumber = req.number })
             case .pair(let req):
                 let name = req.code.deviceName.isEmpty ? String(localized: "the Android phone") : req.code.deviceName
                 return Alert(
                     title: Text("Pair with \(name)?"),
-                    message: Text(model.isPaired
+                    message: Text(isPaired
                         ? "This replaces the current pairing and removes the synced data from this iPhone."
                         : "Calls, texts, contacts and call history of that phone will come to this iPhone over Bluetooth."),
                     primaryButton: .default(Text("Pair")) { model.pair(req.code) },
@@ -110,8 +116,8 @@ struct RootView: View {
             if let i = args.firstIndex(of: "-TetherOpenURL"), i + 1 < args.count, let u = URL(string: args[i + 1]) { router.open(url: u) }
             #endif
         }
-        .animation(.default, value: model.lastError)
-        .animation(.default, value: model.notice)
+        .animation(.default, value: lastError)
+        .animation(.default, value: notice)
         .fullScreenCover(isPresented: Binding(get: { showCall },
                                               set: { model.showCallScreen = $0 })) {
             // Presented content does not always inherit environment objects: pass them explicitly.
@@ -136,11 +142,13 @@ struct RemoteCallBanner: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
-        ForEach(model.remoteCalls, id: \.cid) { c in
+        let rows = model.remoteCalls.map { (call: $0, displayName: model.displayName($0.num)) }
+        ForEach(rows, id: \.call.cid) { entry in
+            let c = entry.call
             HStack(spacing: 8) {
                 Image(systemName: "arrow.left.arrow.right")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(model.displayName(c.num)).font(.footnote.weight(.semibold)).lineLimit(1)
+                    Text(entry.displayName).font(.footnote.weight(.semibold)).lineLimit(1)
                     Text("On \(c.at ?? String(localized: "another device"))").font(.caption2).opacity(0.85)
                 }
                 Spacer()

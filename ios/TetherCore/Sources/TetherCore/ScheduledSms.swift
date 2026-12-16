@@ -4,12 +4,14 @@ import Foundation
 /// Mirrors `android/app`'s `Scheduled.invalid` bounds so iOS prevents invalid requests before sending.
 public enum ScheduleValidator {
     public static let minLeadSeconds: TimeInterval = 60
-    public static let maxLeadSeconds: TimeInterval = 365 * 24 * 3600
+    public static let maxLeadSeconds: TimeInterval = 400 * 24 * 3600
+    public static let maxBodyLength: Int = 5_000
     public static let maxPending: Int = 50
 
     public enum Problem: Equatable, Sendable {
         case emptyRecipient
         case emptyBody
+        case bodyTooLong
         case inPast
         case tooFar
         case queueFull
@@ -24,6 +26,7 @@ public enum ScheduleValidator {
     ) -> Problem? {
         if to.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .emptyRecipient }
         if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .emptyBody }
+        if body.utf16.count > maxBodyLength { return .bodyTooLong }
         if pendingCount >= maxPending { return .queueFull }
         let lead = at.timeIntervalSince(now)
         if lead < minLeadSeconds { return .inPast }

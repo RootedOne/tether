@@ -397,8 +397,9 @@
 "Tether expires in %lld days. Refresh it in SideStore or AltStore." = "اعتبار تتر تا %lld روز دیگر تمام می‌شود. آن را در SideStore یا AltStore تمدید کنید.";
 "Enter a recipient number" = "شماره گیرنده را وارد کنید";
 "Enter a message" = "متن پیام را وارد کنید";
+"Message is too long (max 5000 characters)" = "متن پیام بیش از حد طولانی است (حداکثر ۵۰۰۰ نویسه)";
 "Pick a time at least 1 minute from now" = "زمانی دست‌کم ۱ دقیقه از الان جلوتر انتخاب کنید";
-"Pick a time within 1 year" = "زمانی در بازهٔ یک سال آینده انتخاب کنید";
+"Pick a time within 400 days" = "زمانی در بازهٔ ۴۰۰ روز آینده انتخاب کنید";
 "Scheduled queue is full" = "صف پیام‌های زمان‌بندی‌شده پر است";
 "Personal" = "شخصی";
 "Banks" = "بانک‌ها";
