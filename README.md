@@ -90,10 +90,11 @@ other clients and tools on the same link.
 - **Notifications** for texts and missed calls, with quick reply.
 - **Link tab**: battery and signal of each SIM, remote switches for mobile data, the data SIM, Wi-Fi hotspot,
   Bluetooth tethering, airplane mode, network mode, and "Share VPN" (use the Android phone's VPN from the iPhone), plus
-  on the iPhone: delta telemetry (`x.tether.telemetry/1`), Live Activities / Dynamic Island (iOS 16.1+), Left-Behind
-  disconnect alert, helper-offline warning after Android reboot, and Day 5/6 sideload renewal reminders.
+  delta telemetry (`x.tether.telemetry/1`), Left-Behind disconnect alert, and helper-offline / Eco survival warnings on
+  both iPhone and Android client (and on the iPhone: Live Activities / Dynamic Island on iOS 16.1+ and Day 5/6 sideload
+  renewal reminders).
 - **Phone tools**: carrier codes such as a balance check (USSD) on either SIM (with Hamrah-e Aval, Irancell, and Rightel
-  quick-action presets and RTL summaries on iPhone), "Find phone" (the Android phone rings loudly) and its ringer mode.
+  quick-action presets and RTL summaries on iPhone and Android client), "Find phone" (the Android phone rings loudly) and its ringer mode.
 - **The Android phone on its own** (iPhone away): Tether is a complete phone app there too: a call screen with mute,
   keypad, hold, swap, call waiting, speaker / Bluetooth and the screen dark at the ear, a dial pad with a Call button
   per SIM and recent calls, and missed-call notifications ([USAGE](docs/USAGE.md#the-android-phone-on-its-own)).
@@ -104,11 +105,14 @@ other clients and tools on the same link.
 The **Android client** (`android/client`, "Tether Client") does the same on another Android phone (Android 10 or
 later): pairing by QR code, calls through Android's own call system (Bluetooth headsets and the car included) with
 audio both ways (optionally in the phone's own Phone app, through a calling account per SIM), the keypad and USSD
-codes (carrier menus answered on the SIM phone), Recents grouped by day, Contacts and Favourites, Messages with starred texts,
-scheduled texts (sent by the SIM phone at their time), chat categories and folders, a **Copy code** button in
-incoming messages and their notifications (including codes written with Persian or Arabic-Indic digits), a low-battery
-notification for the SIM phone, the Link screen and its
-switches, and "Call with" for `tel:` links in other apps. See
+codes (carrier menus answered on the SIM phone, plus Hamrah-e Aval, Irancell, and Rightel quick-action presets with
+parsed summary / raw toggle), Recents grouped by day, Contacts and Favourites, Messages with starred texts,
+scheduled texts (sent by the SIM phone at their time; 5,000-char, 60 s–400 d, and 50-queued parity), chat categories
+(Personal, Codes, Banking, Ads, Other) and folders backed by an off-main-thread cached SMS classifier, optional
+auto-mute for Iranian ad texts (`لغو۱۱`), a **Copy code** button in incoming messages and their notifications
+(including codes written with Persian or Arabic-Indic digits), live `x.tether.telemetry/1` host status, helper-offline
+and Eco banners, a Left-Behind disconnect alert (`15/25/45/60 s` grace window), a low-battery notification for the SIM
+phone, the Link screen and its switches, and "Call with" for `tel:` links in other apps. See
 [docs/ANDROID-CLIENT.md](docs/ANDROID-CLIENT.md); its automatic tests run against a simulated Android phone, and a
 contributor uses it daily on two Samsung phones.
 

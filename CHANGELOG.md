@@ -21,7 +21,14 @@
 
 ### Android client
 
-- Already includes starred and scheduled SMS, message categories, OTP copy, and low-battery alerts; does not yet include the Phase 1 iOS UI additions (Live Activities, `x.tether.telemetry/1` subscriber, Left-Behind alert, Iranian carrier USSD cards, or ad auto-mute).
+- Full Phase 1 feature parity with the iPhone client, backed by shared pure-JVM 17 modules in `android/core` (`TelemetryClientExtension`, `SmsClassifier`, `OtpExtractor`, `TextFold`, `IranUssd`, `LeftBehindPolicy`, and `ScheduleValidator`, with zero new runtime dependencies):
+  - Live host telemetry (`x.tether.telemetry/1`): advertised in `sync.caps`; merges snapshots and sparse deltas with `seq` gap recovery, renders dual-SIM carrier/network/signal bars (zeroed when `sv != "in"`), host battery % and charging state, hotspot, VPN, Share VPN, and Eco indicators on **Link** and **Network**, and updates the foreground link notification concisely only when text changes.
+  - Helper-offline and Eco survival banners on **Link** and **Keypad** whenever the SIM phone reports `hlp != "alive"` (`dead_after_reboot`, `unpaired`, `stopped`) or `eco == true`.
+  - Smart SMS inbox and OTP copy: off-main-thread cached `SmsAnalysisCache` (`sms-analysis-cache.json`, keyed by message ID and 64-bit FNV-1a `bodyHash` matching Swift), new **Ads** category chip (`ChatCategory.ADS`) for Iranian promotional texts such as `لغو۱۱` and promotional shortcodes, optional **Auto-mute ads** toggle in **Link**, `Copy code <code>` button label with LTR isolation in threads (keeping lock-screen-authenticated **Copy code** in notifications), and `VerificationCode` delegating to `tether-core`'s `OtpExtractor`.
+  - Scheduled SMS parity: enforces `5,000` UTF-16 code units max body, `60 s..400 d` lead time (including picker `minDate`/`maxDate` bounds), and `50` pending cap (allowing same-`id` replacement), matching `android/app` and iOS.
+  - Iranian carrier USSD presets and summary cards in **Carrier codes (USSD)**: carrier-detected Hamrah-e Aval (MCI), Irancell (MTN), and Rightel quick actions with parsed RTL/LTR summary cards and a **Raw** / **Summary** toggle, leaving generic non-Iranian carrier replies verbatim.
+  - Left-behind alert: configurable toggle (default on) and grace-window picker (`15 / 25 / 45 / 60 s`, default `25 s`) posting a high-priority notification after an unexpected BLE disconnect, suppressed for Bluetooth off, unpair, manual disconnect/pairing, and host airplane mode.
+  - Full English and Persian (`values-fa`) localization parity with Unicode LRI/PDI (`\u2066...\u2069`) isolation around phone numbers, USSD codes, OTPs, battery percentages, and signal strings.
 
 ### Protocol
 

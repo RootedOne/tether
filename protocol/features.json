@@ -69,7 +69,8 @@
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubTextsTest.kt", "tests": ["scheduledTextsAreKeptListedToEveryClientAndUnscheduled", "anInvalidScheduleIsRefusedWithItsReasonAndNotKept"]}],
       "client": [
         {"file": "android/client/src/test/java/app/tether/client/ScheduleTest.kt", "tests": ["scheduledThenListedByThePhone"]},
-        {"file": "android/client/src/test/java/app/tether/client/ClientMessagesTest.kt", "tests": ["schedulingTakesTheDraftAndRefusesEmptyTexts"]}
+        {"file": "android/client/src/test/java/app/tether/client/ClientMessagesTest.kt", "tests": ["schedulingTakesTheDraftAndRefusesEmptyTexts"]},
+        {"file": "android/client/src/test/java/app/tether/client/TelemetryClientIntegrationTest.kt", "tests": ["scheduleValidationMatchesHostAndIosBounds"]}
       ],
       "ios": [{"file": "ios/TetherTests/AppModelSendTests.swift", "tests": ["testScheduleAndUnscheduleSms"]}]
     },
@@ -482,6 +483,8 @@
         {"file": "android/client/src/test/java/app/tether/client/PortedRulesTest.kt", "tests": ["PortedRulesTest"]},
         {"file": "android/client/src/test/java/app/tether/client/NumberShapeTest.kt", "tests": ["NumberShapeTest"]},
         {"file": "android/client/src/test/java/app/tether/client/VerificationCodeTest.kt", "tests": ["VerificationCodeTest"]},
+        {"file": "android/core/src/test/java/app/tether/core/SmsClassifierTest.kt", "tests": ["SmsClassifierTest"]},
+        {"file": "android/client/src/test/java/app/tether/client/SmsAnalysisCacheTest.kt", "tests": ["SmsAnalysisCacheTest"]},
         {"file": "android/client/src/test/java/app/tether/client/screens/SmsNotificationTest.kt", "tests": ["SmsNotificationTest"]},
         {"file": "android/client/src/test/java/app/tether/client/screens/ThreadScreenTest.kt", "tests": ["onlyAnIncomingCodeOffersOneTapCopy"]},
         {"file": "ios/TetherTests/RichTextTests.swift", "tests": ["RichTextTests"]},
@@ -571,6 +574,18 @@
         {"file": "ios/TetherUITests/MessagesUITests.swift", "tests": ["MessagesUITests"]},
         {"file": "ios/TetherUITests/PersianUITests.swift", "tests": ["PersianUITests"]},
         {"file": "ios/TetherUITests/PhoneUITests.swift", "tests": ["PhoneUITests"]}
+      ]
+    },
+    {
+      "id": "telemetry-and-safeguards",
+      "area": "link",
+      "tests": [
+        {"file": "android/core/src/test/java/app/tether/core/ext/TelemetryClientExtensionTest.kt", "tests": ["TelemetryClientExtensionTest"]},
+        {"file": "android/core/src/test/java/app/tether/core/LeftBehindPolicyTest.kt", "tests": ["LeftBehindPolicyTest"]},
+        {"file": "android/core/src/test/java/app/tether/core/IranUssdTest.kt", "tests": ["IranUssdTest"]},
+        {"file": "android/core/src/test/java/app/tether/core/ScheduleValidatorTest.kt", "tests": ["ScheduleValidatorTest"]},
+        {"file": "android/client/src/test/java/app/tether/client/TelemetryClientIntegrationTest.kt", "tests": ["TelemetryClientIntegrationTest"]},
+        {"file": "android/client/src/test/java/app/tether/client/screens/Phase2ScreensTest.kt", "tests": ["Phase2ScreensTest"]}
       ]
     },
     {
