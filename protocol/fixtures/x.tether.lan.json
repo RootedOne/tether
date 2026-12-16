@@ -1,0 +1,37 @@
+{
+  "t": "x.tether.lan",
+  "dir": "both",
+  "variants": {
+    "request": {},
+    "offer": {
+      "addrs": ["192.168.43.1", "10.0.0.12"],
+      "port": 49152,
+      "ticketId": "ticket-vector-0001",
+      "secret": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+      "ttlMs": 15000
+    },
+    "offer_link_local": {
+      "addrs": ["169.254.12.34"],
+      "port": 51234,
+      "ticketId": "ll-ticket-1",
+      "secret": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+      "ttlMs": 10000
+    },
+    "unknown": {
+      "addrs": ["172.16.0.1"],
+      "port": 44000,
+      "ticketId": "t-extra",
+      "secret": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+      "ttlMs": 15000,
+      "futureFlag": true
+    }
+  },
+  "crypto": {
+    "ticketId": "ticket-vector-0001",
+    "secret": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "k_c2p": "eff4cb29b0816c102ce7aac5aa2aa8e9948dd1458e5b9a1e4192e18658eccc37",
+    "k_p2c": "4b4c25571a3a60568a961f0b226cec717ebdc6f753aeed74043f6638433dc13f",
+    "c_proof": "6302f97d9e8e96080805ec1d1272bfdbce9f511a732e3263720e71f6f528ee0a",
+    "p_proof": "c08d61ef9b44102247359d51857b5d1f86de3df07a19dc9212321a03cca8a7e1"
+  }
+}

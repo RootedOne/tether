@@ -541,3 +541,33 @@ Fields (all optional except `seq` ≥ 1 and `ts` Unix ms):
 - `urg`: `true` only on urgent state transitions (helper death/unpaired, survival mode entry, low-battery trigger); omitted when false
 
 Normal state changes are debounced (minimum 5 s interval per link) and suppressed completely when nothing changed. Urgent transitions bypass the 5 s debounce. Clients drop stale deltas (`seq ≤ lastSeq`) and request a fresh full snapshot if a sequence gap or missing baseline occurs.
+
+### 7.11 Built-in: `x.tether.lan` (version 1)
+
+Opportunistic, zero-trust encrypted local TCP bulk lane negotiated over BLE for peers advertising `"x.tether.lan/1"`.
+Real-time traffic (`call.*`, `0x01` audio, wake notifications, `status`, `x.tether.*`, and urgent control messages)
+remains strictly on BLE and never waits on or routes through LAN sockets. Only bulk sync payloads (`sms.batch`,
+`calls.batch`, `contacts.batch`, `sync.ids`, `lists`, `sms.scheduled`, `sms.unread`) use the LAN socket.
+
+| Type | Body |
+| --- | --- |
+| `x.tether.lan` (C→P with optional `id`) | `{}`: requests a fresh LAN bulk-sync offer when private Wi-Fi/hotspot addresses exist and no call audio is active |
+| `x.tether.lan` (P→C, unsolicited or `re`) | `{addrs, port, ticketId, secret, ttlMs}`: private IPv4/link-local candidate addresses (1–8), ephemeral TCP port (`1..65535`), random `ticketId` (≤ 64 chars), fresh 32-byte CSPRNG `secret` encoded as unpadded base64url (delivered exclusively inside the encrypted BLE channel), and offer lifetime `ttlMs` (`1000..60000`, default `15000`) |
+
+Address filtering: hosts only advertise RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) or IPv4 link-local
+(`169.254.0.0/16`) addresses on Wi-Fi, hotspot, or tethering interfaces (`swlan*`, `softap*`, `ap*`, `wlan*`, `bt-pan*`,
+`rndis*`, `ncm*`, `usb*`, `en*`, `eth*`). Cellular (`rmnet*`, `ccmni*`, `pdp*`, `wwan*`, `clat*`), VPN (`tun*`, `tap*`,
+`ppp*`, `ipsec*`), public/CGNAT, and loopback (`127.0.0.0/8`) addresses are never offered or dialed in production
+(loopback is gated behind an explicit test-only flag).
+
+Cryptographic binding and mutual proof:
+1. Directional keys: `HKDF-SHA256(salt = UTF8(ticketId), ikm = secret, info = UTF8("tether/lan/1 keys"), L = 64)` → `k_c2p_lan = okm[0..32)`, `k_p2c_lan = okm[32..64)`.
+2. Every TCP byte is framed as a §2/§4 sealed record (`u16 BE len ‖ 0x10 ‖ u64 BE ctr ‖ ciphertext ‖ tag16`) with strict monotonic counters starting at `0` (lenient skipping is disabled on TCP; any bad tag, counter mismatch, or replay closes the socket immediately).
+3. Client immediately sends a `0xFF` (`CH_FINISH`) sealed record (`ctr = 0`) carrying `HMAC-SHA256(secret, UTF8("C2P:" ‖ ticketId))`.
+4. Host verifies within `2 000 ms` (closing invalid attempts without leaking state), replies with a `0xFF` sealed record (`ctr = 0`) carrying `HMAC-SHA256(secret, UTF8("P2C:" ‖ ticketId))`, and closes the listening socket once a client is verified.
+
+Lifecycle and fallback:
+- Client races candidate addresses with a `1 500 ms` total connect timeout; on timeout, refusal, or iOS Local Network denial it silently remains on BLE.
+- Neither side initiates a new LAN offer/probe while call audio (`0x01`) is active.
+- Both sides close the TCP socket (and any open listener) after `30 s` of zero bulk frames (`0 mW` standby Wi-Fi keepalive drain).
+- If a TCP write fails or resets mid-sync, the host immediately closes the LAN socket and re-queues the exact unsent `Message` envelope (and any subsequent bulk frames) onto the primary BLE `Connection`.
