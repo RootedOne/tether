@@ -146,8 +146,9 @@ class ThreadScreenTest {
         ClientFixture.receiveSms(32, ADA_THREAD, ADA, "Your code is 482913", box = 2)
         ClientFixture.receiveSms(33, ADA_THREAD, ADA, "Room 7741")
 
+        val expectedLabel = s(R.string.copy_code_value, "\u2066012345\u2069")
         val copyCode = rows(list(a)).flatMap { Screens.all(it) }.filterIsInstance<TextView>()
-            .single { it.text == s(R.string.copy_code) }
+            .single { it.text == expectedLabel }
         val clipboard = app.getSystemService(ClipboardManager::class.java)
         assertNull(clipboard.primaryClip)
         tap(copyCode)
@@ -156,7 +157,7 @@ class ThreadScreenTest {
         assertTrue(clip.description.extras!!.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
 
         Screens.longTap(bubble("کد تأیید شما"))
-        assertFalse(rows(list(a)).flatMap { Screens.all(it) }.filterIsInstance<TextView>().any { it.text == s(R.string.copy_code) })
+        assertFalse(rows(list(a)).flatMap { Screens.all(it) }.filterIsInstance<TextView>().any { it.text == expectedLabel })
     }
 
     @Test fun selectedTextsCanBeStarred() {

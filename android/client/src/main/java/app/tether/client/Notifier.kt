@@ -1,6 +1,7 @@
 package app.tether.client
 
 import app.tether.client.link.BleCentral
+import app.tether.client.link.LinkService
 import app.tether.client.model.BatteryAlert
 import app.tether.client.model.verificationCode
 import android.app.KeyguardManager
@@ -21,6 +22,7 @@ import app.tether.client.ui.MainActivity
 import app.tether.client.ui.ThreadActivity
 import app.tether.client.ui.textSim
 import app.tether.core.CallEntry
+import app.tether.core.LeftBehindPolicy
 import app.tether.core.Sms
 
 /** Notifications: the link service, incoming calls (full screen, ringing), texts with reply, missed calls. */
@@ -43,6 +45,9 @@ class Notifier(private val app: ClientApp) {
         nm.createNotificationChannel(NotificationChannel(CH_MISSED, app.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT))
         // Its own category, apart from texts: it can be silenced or given its own sound without touching them.
         nm.createNotificationChannel(NotificationChannel(CH_BATTERY, app.getString(R.string.channel_battery), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_LEFT_BEHIND, app.getString(R.string.channel_left_behind), NotificationManager.IMPORTANCE_HIGH).apply {
+            enableVibration(true)
+        })
     }
 
     // ------------------------------------------------------------------ the Android phone's battery
@@ -54,6 +59,23 @@ class Notifier(private val app: ClientApp) {
         get() = alertPrefs.getInt(PREF_BATTERY, BatteryAlert.DEFAULT)
         set(v) { alertPrefs.edit().putInt(PREF_BATTERY, v).remove(PREF_BATTERY_STEP).apply(); syncBattery() }
 
+    /** When on, incoming SMS classified as Iranian ads/promotions do not trigger notifications. */
+    var autoMuteAds: Boolean
+        get() = alertPrefs.getBoolean(PREF_AUTO_MUTE_ADS, true)
+        set(v) { alertPrefs.edit().putBoolean(PREF_AUTO_MUTE_ADS, v).apply() }
+
+    /** When on, an unexpected BLE disconnect past [leftBehindGraceSeconds] fires a high-priority alert. */
+    var leftBehindEnabled: Boolean
+        get() = alertPrefs.getBoolean(PREF_LEFT_BEHIND, true)
+        set(v) { alertPrefs.edit().putBoolean(PREF_LEFT_BEHIND, v).apply() }
+
+    var leftBehindGraceSeconds: Int
+        get() = alertPrefs.getInt(PREF_LEFT_BEHIND_GRACE, LeftBehindPolicy.DEFAULT_GRACE_SECONDS)
+            .coerceAtLeast(LeftBehindPolicy.MIN_GRACE_SECONDS)
+        set(v) { alertPrefs.edit().putInt(PREF_LEFT_BEHIND_GRACE, v.coerceAtLeast(LeftBehindPolicy.MIN_GRACE_SECONDS)).apply() }
+
+    private var lastLinkText: String? = null
+
     /**
      * Low battery on the Android phone: a notification at the chosen level and again at every 5 % below it (only then:
      * it shows the level at that step and does not change in between); gone when it charges or rises above the level. Only from a live link (a remembered status may be
@@ -63,9 +85,8 @@ class Notifier(private val app: ClientApp) {
      */
     fun syncBattery() {
         if (app.linkState != BleCentral.State.CONNECTED) return
-        val st = app.state.status ?: return
-        val level = st.optInt("battery", -1)
-        val step = BatteryAlert.step(level, st.optBoolean("charging"), batteryAlert)
+        val (level, charging) = app.state.effectiveBattery ?: return
+        val step = BatteryAlert.step(level, charging, batteryAlert)
         val last = alertPrefs.getInt(PREF_BATTERY_STEP, -1).takeIf { it >= 0 }
         if (step == null) {
             if (last != null) { alertPrefs.edit().remove(PREF_BATTERY_STEP).apply(); nm.cancel(TAG_BATTERY, 0); nm.cancel(TAG_BATTERY, 1) }
@@ -104,13 +125,60 @@ class Notifier(private val app: ClientApp) {
         PendingIntent.getBroadcast(app, req, Intent(app, NotificationActions::class.java).setAction(action).apply(extra),
             PendingIntent.FLAG_UPDATE_CURRENT or if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE)
 
-    fun linkNotification(): Notification = Notification.Builder(app, CH_LINK)
-        .setSmallIcon(R.drawable.ic_tether)
-        .setContentTitle(app.getString(R.string.app_name))
-        .setContentText(app.getString(R.string.link_service_text))
-        .setContentIntent(pi(Intent(app, MainActivity::class.java), 0))
-        .setOngoing(true)
-        .build()
+    fun showLeftBehind(who: String) {
+        nm.notify(TAG_LEFT_BEHIND, 0, Notification.Builder(app, CH_LEFT_BEHIND)
+            .setSmallIcon(R.drawable.ic_link_bluetooth)
+            .setColor(app.getColor(R.color.warn))
+            .setContentTitle(app.getString(R.string.left_behind_title, who))
+            .setContentText(app.getString(R.string.left_behind_text))
+            .setContentIntent(pi(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_LINK), 7))
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .build())
+    }
+
+    fun cancelLeftBehind() = nm.cancel(TAG_LEFT_BEHIND, 0)
+
+    internal fun linkNotificationText(): String {
+        if (app.linkState != BleCentral.State.CONNECTED) return app.getString(R.string.link_service_text)
+        val s = app.state
+        val parts = ArrayList<String>(5)
+        for (sim in s.mergedSims.take(2)) {
+            val label = sim.name.ifEmpty { app.getString(R.string.sim_n, sim.slot + 1) }
+            val sig = if (sim.hasService) {
+                ltr("${sim.signal.coerceIn(0, 4)}/4${sim.net?.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()}")
+            } else {
+                app.getString(R.string.no_service)
+            }
+            parts += "$label $sig"
+        }
+        s.effectiveBattery?.let { (pct, chg) ->
+            parts += ltr("$pct%${if (chg) " +" else ""}")
+        }
+        if (s.ecoActive) parts += app.getString(R.string.eco_badge)
+        if (s.helperOffline) parts += app.getString(R.string.helper_offline_short)
+        return parts.joinToString(" · ").ifEmpty { app.getString(R.string.link_service_text) }
+    }
+
+    fun linkNotification(): Notification {
+        val text = linkNotificationText()
+        lastLinkText = text
+        return Notification.Builder(app, CH_LINK)
+            .setSmallIcon(R.drawable.ic_tether)
+            .setContentTitle(app.getString(R.string.app_name))
+            .setContentText(text)
+            .setContentIntent(pi(Intent(app, MainActivity::class.java), 0))
+            .setOngoing(true)
+            .build()
+    }
+
+    /** Re-posts the foreground service notification only when the concise telemetry summary changes. */
+    fun syncLinkNotification() {
+        if (!LinkService.running) return
+        val text = linkNotificationText()
+        if (text == lastLinkText) return
+        nm.notify(LinkService.NOTIFICATION_ID, linkNotification())
+    }
 
     // ------------------------------------------------------------------ calls
 
@@ -249,7 +317,7 @@ class Notifier(private val app: ClientApp) {
         for (t in shown.keys.toList()) { val l = shown[t]!!; if (l.removeAll { it.id in gone } && l.isEmpty()) clearSms(t) }
     }
 
-    fun clearAll() { shown.clear(); remoteShown.clear(); nm.cancelAll() }
+    fun clearAll() { shown.clear(); remoteShown.clear(); lastLinkText = null; nm.cancelAll() }
 
     /** Calls on another device shown now, with the text shown (re-posted only when it changes). */
     private val remoteShown = HashMap<String, String>()
@@ -280,10 +348,11 @@ class Notifier(private val app: ClientApp) {
     }
 
     companion object {
-        const val CH_LINK = "link"; const val CH_CALLS = "calls"; const val CH_ONGOING = "ongoing"; const val CH_SMS = "messages"; const val CH_MISSED = "missed"; const val CH_BATTERY = "battery"
-        const val TAG_CALL = "call"; const val TAG_SMS = "sms"; const val TAG_MISSED = "missed"; const val TAG_REMOTE = "remote"; const val TAG_BATTERY = "battery"; const val GROUP_BATTERY = "battery"
+        const val CH_LINK = "link"; const val CH_CALLS = "calls"; const val CH_ONGOING = "ongoing"; const val CH_SMS = "messages"; const val CH_MISSED = "missed"; const val CH_BATTERY = "battery"; const val CH_LEFT_BEHIND = "left_behind"
+        const val TAG_CALL = "call"; const val TAG_SMS = "sms"; const val TAG_MISSED = "missed"; const val TAG_REMOTE = "remote"; const val TAG_BATTERY = "battery"; const val TAG_LEFT_BEHIND = "left_behind"; const val GROUP_BATTERY = "battery"
         const val TAG_SUMMARY = "summary"; const val GROUP_MISSED = "missed"; const val GROUP_SMS = "sms"
         private const val PREF_BATTERY = "battery_alert"; private const val PREF_BATTERY_STEP = "battery_alert_step"
+        private const val PREF_AUTO_MUTE_ADS = "auto_mute_ads"; private const val PREF_LEFT_BEHIND = "left_behind_enabled"; private const val PREF_LEFT_BEHIND_GRACE = "left_behind_grace"
         const val ACTION_TAKE = "app.tether.client.TAKE"; const val EXTRA_CID = "cid"
         const val ACTION_DECLINE = "app.tether.client.DECLINE"; const val ACTION_REPLY = "app.tether.client.REPLY"
         const val ACTION_READ = "app.tether.client.READ"; const val ACTION_CALL_BACK = "app.tether.client.CALL_BACK"

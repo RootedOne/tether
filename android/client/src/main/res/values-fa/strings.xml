@@ -350,4 +350,38 @@
     <!-- Link › Messages › SIM for texts (#97) -->
     <string name="text_sim">سیم‌کارت پیامک‌ها</string>
     <string name="text_sim_help">پیام جدید با این سیم‌کارت شروع می‌شود. هر گفتگو با همان سیم‌کارتی شروع می‌شود که طرف مقابل آخرین بار به آن پیام داده است؛ یعنی پاسخ با همان سیم‌کارتی می‌رود که پیام با آن رسیده، یا با سیم‌کارتی که خودتان در همان گفتگو انتخاب کرده‌اید. «پیش‌فرض گوشی» یعنی سیم‌کارت پیش‌فرض پیامک در گوشی اندروید.</string>
+    <!-- Live telemetry, smart SMS, Iranian USSD presets and safeguards -->
+    <string name="battery_value">باتری %1$s%2$s</string>
+    <string name="link_sim_signal_ltr">آنتن‌دهی %1$s</string>
+    <string name="vpn_short">VPN</string>
+    <string name="eco_badge">حالت ذخیره اضطراری</string>
+    <string name="eco_banner">ذخیرهٔ اضطراری باتری فعال است: گوشی سیم‌کارت‌دار هات‌اسپات را خاموش کرده و فقط روی بلوتوث است تا تماس‌ها و رمزهای یک‌بارمصرف حفظ شوند.</string>
+    <string name="helper_offline_short">ابزار صدا آفلاین</string>
+    <string name="helper_offline_reboot">گوشی سیم‌کارت‌دار راه‌اندازی مجدد شده و ابزار کمکی صدا آفلاین است. تا فعال‌سازی دوباره، صدای تماس روی گوشی سیم‌کارت‌دار می‌ماند.</string>
+    <string name="helper_offline_unpaired">ابزار کمکی صدای گوشی سیم‌کارت‌دار جفت نشده است. تا جفت‌سازی اشکال‌زدایی بی‌سیم، صدای تماس روی گوشی سیم‌کارت‌دار می‌ماند.</string>
+    <string name="helper_offline_stopped">ابزار کمکی صدای گوشی سیم‌کارت‌دار متوقف است. تا شروع دوباره، صدای تماس روی گوشی سیم‌کارت‌دار می‌ماند.</string>
+    <string name="chats_ads">تبلیغات</string>
+    <string name="copy_code_value">کپی کد %1$s</string>
+    <string name="auto_mute_ads">بی‌صدا کردن خودکار تبلیغات</string>
+    <string name="auto_mute_ads_help">اعلان پیامک‌های تبلیغاتی ورودی مانند پیامک‌های دارای «لغو۱۱» را بی‌صدا می‌کند.</string>
+    <string name="channel_left_behind">هشدار جا ماندن گوشی</string>
+    <string name="left_behind_alert">هشدار جا ماندن گوشی</string>
+    <string name="left_behind_help">اگر ارتباط بلوتوث به‌طور غیرمنتظره بیش از مهلت تعیین‌شده قطع شود، هشدار می‌دهد.</string>
+    <string name="left_behind_grace">مهلت انتظار</string>
+    <string name="left_behind_seconds">%1$s ثانیه</string>
+    <string name="left_behind_title">آیا %1$s جا مانده است؟</string>
+    <string name="left_behind_text">ارتباط بلوتوث با گوشی سیم‌کارت‌دار به‌طور غیرمنتظره قطع شد.</string>
+    <string name="schedule_too_long">متن پیامک زمان‌بندی‌شده بیشتر از ۵۰۰۰ نویسه است.</string>
+    <string name="schedule_too_far">زمانی در بازهٔ حداکثر ۴۰۰ روز آینده انتخاب کنید.</string>
+    <string name="schedule_queue_full">حداکثر ۵۰ پیامک زمان‌بندی‌شده قابل ذخیره است.</string>
+    <string name="schedule_empty_recipient">ابتدا گیرنده را انتخاب کنید.</string>
+    <string name="carrier_mci">همراه اول</string>
+    <string name="carrier_irancell">ایرانسل</string>
+    <string name="carrier_rightel">رایتل</string>
+    <string name="ussd_preset_balance">موجودی</string>
+    <string name="ussd_preset_internet">اینترنت باقیمانده</string>
+    <string name="ussd_preset_recharge">شارژ و بسته</string>
+    <string name="ussd_validity">اعتبار</string>
+    <string name="ussd_show_raw">متن خام</string>
+    <string name="ussd_show_summary">خلاصه</string>
 </resources>

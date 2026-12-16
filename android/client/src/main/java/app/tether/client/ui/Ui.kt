@@ -19,6 +19,7 @@ import android.widget.TextView
 import app.tether.client.ClientApp
 import app.tether.client.R
 import app.tether.client.model.Problem
+import app.tether.core.ScheduleValidator
 
 /** Extra padding for the window's edges: system bars and display cutout, and at the bottom the keyboard when it is
  *  taller than the navigation bar (both sit at the bottom, so they never add up). Left, top, right, bottom. */
@@ -165,14 +166,20 @@ fun Context.scheduleTime(ms: Long): String = scheduleDay(ms) + " " + DateUtils.f
  */
 fun Activity.pickDateTime(initial: Long, done: (Long) -> Unit) {
     val c = java.util.Calendar.getInstance().apply { timeInMillis = initial }
+    val openedAt = System.currentTimeMillis()
     android.app.DatePickerDialog(this, { _, y, mo, d ->
         android.app.TimePickerDialog(this, { _, h, mi ->
             val at = java.util.Calendar.getInstance().apply { set(y, mo, d, h, mi, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
-            if (at <= System.currentTimeMillis()) android.widget.Toast.makeText(this, R.string.schedule_past, android.widget.Toast.LENGTH_SHORT).show()
-            else done(at)
+            val lead = at - System.currentTimeMillis()
+            when {
+                lead < ScheduleValidator.MIN_LEAD_MS -> android.widget.Toast.makeText(this, R.string.schedule_past, android.widget.Toast.LENGTH_SHORT).show()
+                lead > ScheduleValidator.MAX_LEAD_MS -> android.widget.Toast.makeText(this, R.string.schedule_too_far, android.widget.Toast.LENGTH_SHORT).show()
+                else -> done(at)
+            }
         }, c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(this)).show()
     }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).apply {
-        datePicker.minDate = dayStart(System.currentTimeMillis())
+        datePicker.minDate = dayStart(openedAt)
+        datePicker.maxDate = openedAt + ScheduleValidator.MAX_LEAD_MS
     }.show()
 }
 
@@ -203,6 +210,11 @@ fun Context.describe(p: Problem): String {
         Problem.NO_ANSWER -> getString(R.string.err_no_answer)
         Problem.PAIRING_EXPIRED -> getString(R.string.err_pairing_expired)
         Problem.UNKNOWN_DEVICE -> getString(R.string.err_unknown_device)
+        Problem.SCHEDULE_BODY_TOO_LONG -> getString(R.string.schedule_too_long)
+        Problem.SCHEDULE_IN_PAST -> getString(R.string.schedule_past)
+        Problem.SCHEDULE_TOO_FAR -> getString(R.string.schedule_too_far)
+        Problem.SCHEDULE_QUEUE_FULL -> getString(R.string.schedule_queue_full)
+        Problem.SCHEDULE_EMPTY_RECIPIENT -> getString(R.string.schedule_empty_recipient)
         else -> p.detail ?: ""
     }
     return if (p.detail != null && p.kind != Problem.OTHER) "$base: ${p.detail}" else base

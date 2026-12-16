@@ -29,4 +29,20 @@ class TranslationsTest {
                 placeholder.findAll(text).map { it.value }.sorted().toList())
         }
     }
+
+    @Test fun persianMatchesEnglish() {
+        val enRaw = File(res, "values/strings.xml").readText()
+        val nonTranslatable = Regex("""<string name="([^"]+)"[^>]*translatable="false"[^>]*>""")
+            .findAll(enRaw).mapTo(HashSet()) { it.groupValues[1] }
+        val en = strings("values")
+        val fa = strings("values-fa")
+        assertTrue("values-fa has no strings", fa.isNotEmpty())
+        assertEquals("keys English does not have", emptySet<String>(), fa.keys - en.keys)
+        assertEquals("keys missing in Persian", emptySet<String>(), (en.keys - nonTranslatable - setOf("app_name", "dialer_label")) - fa.keys)
+        for ((key, text) in fa) {
+            assertEquals("placeholders of $key",
+                placeholder.findAll(en.getValue(key)).map { it.value }.filterNot { it == "%%" }.sorted().toList(),
+                placeholder.findAll(text).map { it.value }.filterNot { it == "%%" }.sorted().toList())
+        }
+    }
 }

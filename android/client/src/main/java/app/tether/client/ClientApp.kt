@@ -25,16 +25,20 @@ import app.tether.client.model.ClientState
 import app.tether.client.model.Effects
 import app.tether.client.model.LinkPort
 import app.tether.client.model.Problem
+import app.tether.client.model.SmsAnalysisCache
 import app.tether.client.ui.CallActivity
 import app.tether.client.ui.UssdActivity
 import app.tether.client.model.UssdCodes
 import app.tether.core.AudioFrame
 import app.tether.core.CallEntry
+import app.tether.core.LeftBehindPolicy
 import app.tether.core.Message
 import app.tether.core.PairingCode
 import app.tether.core.Sms
+import app.tether.core.SmsCategory
 import app.tether.core.ext.ExtensionLink
 import app.tether.core.ext.ExtensionRegistry
+import app.tether.core.ext.TelemetryClientExtension
 import app.tether.client.ext.clientExtensions
 import org.json.JSONObject
 import java.io.File
@@ -47,6 +51,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val LRI = 0x2066
 private const val PDI = 0x2069
 
+/** Wraps [s] in Unicode LRI/PDI isolates so numbers, USSD codes, OTPs, and percentages stay LTR in RTL layouts. */
+internal fun ltr(s: String): String = StringBuilder(s.length + 2).appendCodePoint(LRI).append(s).appendCodePoint(PDI).toString()
+
 /** Wires the link, the synced state, calls, call audio and notifications together. */
 class ClientApp : Application(), LinkEvents {
     lateinit var identity: Identity; private set
@@ -55,6 +62,9 @@ class ClientApp : Application(), LinkEvents {
     lateinit var state: ClientState; private set
     lateinit var calls: CallTracker; private set
     lateinit var extensions: ExtensionRegistry; private set
+    lateinit var telemetry: TelemetryClientExtension; private set
+    lateinit var analysisCache: SmsAnalysisCache; private set
+    lateinit var leftBehind: LeftBehindPolicy; private set
     lateinit var audio: CallAudio; private set
     lateinit var telecom: TelecomBridge; private set
     lateinit var notifier: Notifier; private set
@@ -69,6 +79,10 @@ class ClientApp : Application(), LinkEvents {
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     private val changePosted = AtomicBoolean(false)
     private val dataFile by lazy { File(filesDir, "tether-data.json") }
+    private val leftBehindRunnable = Runnable {
+        leftBehind.onAlertFired()
+        notifier.showLeftBehind(identity.peerName ?: getString(R.string.android_phone))
+    }
     @Volatile private var pendingSave: String? = null
     @Volatile var linkState = BleCentral.State.UNPAIRED; private set
     @Volatile var transport = "none"; private set
@@ -80,6 +94,8 @@ class ClientApp : Application(), LinkEvents {
         identity = Identity(this)
         journal = LinkJournal(filesDir)
         notifier = Notifier(this)
+        analysisCache = SmsAnalysisCache(File(filesDir, "sms-analysis-cache.json"))
+        leftBehind = LeftBehindPolicy(notifier.leftBehindEnabled, notifier.leftBehindGraceSeconds)
         link = BleCentral(this, identity, this)
         val port = object : LinkPort {
             override val isConnected get() = link.isConnected
@@ -87,13 +103,15 @@ class ClientApp : Application(), LinkEvents {
         }
         state = ClientState(port, effects)
         runCatching { if (dataFile.exists()) state.load(JSONObject(dataFile.readText())) }.onFailure { journal.add("saved data not readable: ${it.message}") }
+        if (state.sms.isNotEmpty()) analysisCache.warm(state.sms) { changed() }
         audio = CallAudio(send = { link.sendAudio(it) }, log = { journal.add(it) }, hasMicPermission = { hasMicPermission() }, onMic = { changed() }, requireMicForeground = Build.VERSION.SDK_INT >= 30)
         telecom = TelecomBridge(this)
         calls = CallTracker(port, telecom, nameOf = { state.name(it) }, schedule = { ms, b -> main.postDelayed(b, ms) })
         val codecs = if (runCatching { OpusCodec.available() }.getOrDefault(false)) listOf("opus", "pcmu") else listOf("pcmu")
         // Extensions (protocol §7, docs/EXTENDING.md): register yours here. Handlers run on the main thread.
+        telemetry = TelemetryClientExtension { snap, _ -> state.updateTelemetry(snap) }
         extensions = ExtensionRegistry(log = { journal.add("ext: $it") }).apply {
-            for (e in clientExtensions()) runCatching { register(e) }.onFailure { journal.add("ext: not registered: ${it.message}") }
+            for (e in clientExtensions(telemetry)) runCatching { register(e) }.onFailure { journal.add("ext: not registered: ${it.message}") }
             start()
         }
         val extLink = object : ExtensionLink {
@@ -140,6 +158,8 @@ class ClientApp : Application(), LinkEvents {
             if (::calls.isInitialized) runCatching { notifier.syncRemoteCalls(calls.remote) }
             // The Android phone's battery below the alert level: a notification, again at every 5 % lower.
             runCatching { notifier.syncBattery() }
+            if (::leftBehind.isInitialized && state.hostAirplane) applyLeftBehind(leftBehind.onSuppressedStateChanged(true))
+            runCatching { notifier.syncLinkNotification() }
             listeners.forEach { runCatching { it() } }
         }
     }
@@ -147,15 +167,51 @@ class ClientApp : Application(), LinkEvents {
     fun problem(kind: String, detail: String? = null) { state.problem = Problem(kind, detail); changed() }
 
     fun pair(code: PairingCode) {
+        applyLeftBehind(LeftBehindPolicy.Action.Cancel)
+        leftBehind.resetPairing()
+        telemetry.reset()
+        analysisCache.clear()
         state.wipe()
         LinkService.start(this)
         link.pair(code)
     }
 
     fun unpair() {
+        applyLeftBehind(LeftBehindPolicy.Action.Cancel)
+        leftBehind.resetPairing()
+        telemetry.reset()
+        analysisCache.clear()
         link.unpair()
         state.wipe()
         notifier.clearAll()
+    }
+
+    fun setLeftBehindEnabled(on: Boolean) {
+        notifier.leftBehindEnabled = on
+        leftBehind.enabled = on
+        if (!on) applyLeftBehind(leftBehind.onSuppressedStateChanged(true))
+        changed()
+    }
+
+    fun setLeftBehindGraceSeconds(seconds: Int) {
+        val clamped = seconds.coerceAtLeast(LeftBehindPolicy.MIN_GRACE_SECONDS)
+        notifier.leftBehindGraceSeconds = clamped
+        leftBehind.graceSeconds = clamped
+        changed()
+    }
+
+    private fun applyLeftBehind(action: LeftBehindPolicy.Action) {
+        when (action) {
+            LeftBehindPolicy.Action.Cancel -> {
+                main.removeCallbacks(leftBehindRunnable)
+                notifier.cancelLeftBehind()
+            }
+            is LeftBehindPolicy.Action.Schedule -> {
+                main.removeCallbacks(leftBehindRunnable)
+                main.postDelayed(leftBehindRunnable, action.afterSeconds * 1_000L)
+            }
+            LeftBehindPolicy.Action.None -> Unit
+        }
     }
 
     /** The call screen: the Phone app's for a call in the Phone app (if Android lets this app open it), else this app's. */
@@ -196,7 +252,7 @@ class ClientApp : Application(), LinkEvents {
     fun format(number: String): String {
         if (number.isEmpty()) return getString(R.string.unknown)
         val f = runCatching { PhoneNumberUtils.formatNumber(number, countryIso) }.getOrNull() ?: number
-        return StringBuilder().appendCodePoint(LRI).append(f).appendCodePoint(PDI).toString()
+        return ltr(f)
     }
 
     fun displayName(number: String) = state.name(number) ?: format(number)
@@ -204,7 +260,10 @@ class ClientApp : Application(), LinkEvents {
     // ------------------------------------------------------------------ effects of the synced state
 
     private val effects = object : Effects {
-        override fun showSms(m: Sms, from: String?, sim: String?) = notifier.showSms(m, from ?: format(m.addr), sim)
+        override fun showSms(m: Sms, from: String?, sim: String?) {
+            if (notifier.autoMuteAds && analysisCache.analyzeNow(m).category == SmsCategory.ADS) return
+            notifier.showSms(m, from ?: format(m.addr), sim)
+        }
         override fun clearSms(thread: Long) = notifier.clearSms(thread)
         override fun clearSmsIds(ids: List<Long>) = notifier.clearSmsIds(ids)
         override fun showMissedCall(c: CallEntry, from: String?, sim: String?) {
@@ -229,9 +288,37 @@ class ClientApp : Application(), LinkEvents {
 
     // ------------------------------------------------------------------ link events (link thread → main)
 
-    override fun onState(s: BleCentral.State) { linkState = s; changed() }
-    override fun onUp(transport: String) { this.transport = transport; main.post { core.linkUp(); changed() } }
-    override fun onDown() { transport = "none"; main.post { core.linkDown(); changed() } }
+    override fun onState(s: BleCentral.State) {
+        linkState = s
+        if (s == BleCentral.State.OFF && ::leftBehind.isInitialized) {
+            main.post { applyLeftBehind(leftBehind.onSuppressedStateChanged(true)) }
+        }
+        changed()
+    }
+    override fun onUp(transport: String) {
+        this.transport = transport
+        main.post {
+            applyLeftBehind(leftBehind.onConnected())
+            core.linkUp()
+            changed()
+        }
+    }
+    override fun onDown(reason: String) {
+        transport = "none"
+        main.post {
+            val mapped = when {
+                reason == "bluetooth off" -> LeftBehindPolicy.DisconnectReason.BLUETOOTH_POWERED_OFF
+                reason == "unpaired" -> LeftBehindPolicy.DisconnectReason.UNPAIRED
+                reason == "pairing" -> LeftBehindPolicy.DisconnectReason.MANUAL_DISCONNECT
+                state.hostAirplane -> LeftBehindPolicy.DisconnectReason.AIRPLANE_MODE
+                else -> LeftBehindPolicy.DisconnectReason.UNEXPECTED
+            }
+            telemetry.reset()
+            core.linkDown()
+            applyLeftBehind(leftBehind.onDisconnected(mapped, System.currentTimeMillis()))
+            changed()
+        }
+    }
     override fun onMessage(m: Message) { main.post { core.message(m) } }
     override fun onAudio(f: AudioFrame) = core.audio(f)
     override fun onProblem(kind: String) { main.post { problem(kind) } }

@@ -35,18 +35,24 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.PopupMenu
 import app.tether.client.R
+import app.tether.client.ltr
 import app.tether.client.link.BleCentral
 import app.tether.client.link.LinkService
 import app.tether.client.model.ChatCategory
 import app.tether.client.model.Conversation
 import app.tether.client.model.RecentsLayout
+import app.tether.client.model.Sim
 import app.tether.client.model.incoming
 import app.tether.client.model.Search
 import app.tether.client.model.UssdCodes
 import app.tether.client.model.dialable
 import app.tether.core.CallEntry
 import app.tether.core.Contact
+import app.tether.core.LeftBehindPolicy
 import app.tether.core.Phone
+import app.tether.core.Sms
+import app.tether.core.SmsCategory
+import app.tether.core.ext.HelperHealthState
 
 /** Recents, Contacts (Favourites), Keypad, Messages and Link: the iPhone app's five tabs. */
 class MainActivity : Activity() {
@@ -191,6 +197,27 @@ class MainActivity : Activity() {
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 background = GradientDrawable().apply { setColor(col(R.color.surface)); cornerRadius = dp(10).toFloat() }
             }, bannerParams())
+        }
+        val showHostAlerts = (tab == TAB_LINK || tab == TAB_KEYPAD) &&
+            (app.link.isConnected || app.linkState == BleCentral.State.CONNECTED || app.state.telemetry != null)
+        if (showHostAlerts) {
+            if (app.state.helperOffline) {
+                val msg = when (app.state.helperHealth) {
+                    HelperHealthState.DEAD_AFTER_REBOOT -> R.string.helper_offline_reboot
+                    HelperHealthState.UNPAIRED -> R.string.helper_offline_unpaired
+                    else -> R.string.helper_offline_stopped
+                }
+                banner.addView(label(getString(msg), R.color.warn, 14f).apply {
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    background = GradientDrawable().apply { setColor(col(R.color.surface)); cornerRadius = dp(10).toFloat() }
+                }, bannerParams())
+            }
+            if (app.state.ecoActive) {
+                banner.addView(label(getString(R.string.eco_banner), R.color.warn, 14f).apply {
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    background = GradientDrawable().apply { setColor(col(R.color.surface)); cornerRadius = dp(10).toFloat() }
+                }, bannerParams())
+            }
         }
         app.calls.calls.firstOrNull()?.let { c ->
             // The call in progress: tap to go back to the call screen.
@@ -649,8 +676,21 @@ class MainActivity : Activity() {
         val sort = app.chatSort
         val all = s.conversations
         val byThread = s.sms.groupBy { it.thread }
-        val cats = all.associate { c -> c.thread to sort.categories(c.thread, c.address, s.name(c.address) != null) {
-            byThread[c.thread].orEmpty().filter { it.incoming }.sortedByDescending { it.date }.map { it.body } } }
+        var hasUncached = false
+        val cats = all.associate { c ->
+            val incoming = byThread[c.thread].orEmpty().filter { it.incoming }.sortedByDescending { it.date }.take(10)
+            val cached = HashMap<String, SmsCategory>(incoming.size)
+            for (m in incoming) {
+                val hit = app.analysisCache.get(m)
+                if (hit != null) cached[m.body] = hit.category else hasUncached = true
+            }
+            c.thread to sort.categories(c.thread, c.address, s.name(c.address) != null,
+                categoryOf = { body -> cached[body] ?: SmsCategory.PERSONAL }) { incoming.map { it.body } }
+        }
+        if (hasUncached && lastWarmedSms !== s.sms) {
+            lastWarmedSms = s.sms
+            app.analysisCache.warm(s.sms) { app.changed() }
+        }
         // A chip deleted or hidden meanwhile: back to All.
         if (chatFilter != CHIP_ALL && (chatFilter !in sort.chips() || sort.hidden.any { "c:${it.name}" == chatFilter })) chatFilter = CHIP_ALL
         fun inChip(c: Conversation, key: String): Boolean = when {
@@ -727,10 +767,12 @@ class MainActivity : Activity() {
     private var chipRow: LinearLayout? = null
     private var scheduledButton: View? = null
     private var readAllButton: View? = null
+    private var lastWarmedSms: List<Sms>? = null
 
     private fun categoryName(c: ChatCategory) = when (c) {
         ChatCategory.PERSONAL -> R.string.chats_personal; ChatCategory.CODES -> R.string.chats_codes
-        ChatCategory.BANKING -> R.string.chats_banking; ChatCategory.OTHER -> R.string.chats_other
+        ChatCategory.BANKING -> R.string.chats_banking; ChatCategory.ADS -> R.string.chats_ads
+        ChatCategory.OTHER -> R.string.chats_other
     }
 
     /** A chip of the Messages list: filled when [on]. */
@@ -1036,9 +1078,10 @@ class MainActivity : Activity() {
             BleCentral.State.SEARCHING -> getString(R.string.state_searching)
             BleCentral.State.HANDSHAKING, BleCentral.State.CONNECTING -> getString(R.string.state_connecting)
         }
-        val hostStatus = s.status
-        val battery = hostStatus?.optInt("battery", -1)?.takeIf { connected && it in 0..100 }
-            ?.let { getString(R.string.battery, it, if (hostStatus.optBoolean("charging")) getString(R.string.link_plugged) else "") }
+        val showTelemetry = connected || s.telemetry != null
+        val battery = s.effectiveBattery?.takeIf { showTelemetry }?.let { (pct, chg) ->
+            getString(R.string.battery_value, ltr("$pct%"), if (chg) " " + getString(R.string.link_plugged) else "")
+        }
         if (connected && s.net == null && s.netPending == null) s.refreshNet()
         if (page != null) {
             linkViews.pageHeading(box, page.title) { closeLinkSection() }
@@ -1053,6 +1096,7 @@ class MainActivity : Activity() {
         }
         linkViews.heading(box, overflow = ::showLinkOverflow)
         box.addView(linkViews.host(app.identity.peerName ?: getString(R.string.android_phone), status, connected, battery, transport))
+        if (showTelemetry) telemetrySummaryCard()?.let { box.addView(it) }
         box.addView(linkViews.metrics(
             app.link.roundTripMs?.takeIf { connected }?.let { getString(R.string.link_latency_ms, it) } ?: "—",
             transport ?: "—",
@@ -1088,6 +1132,38 @@ class MainActivity : Activity() {
                     }.apply { contentDescription = getString(R.string.battery_alert) + ", " + word(n.batteryAlert) },
                 ))
                 card.addView(label(getString(R.string.battery_alert_help), R.color.muted, 12f))
+                card.addView(linkViews.separator().apply {
+                    (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(10); bottomMargin = dp(6); marginStart = 0; marginEnd = 0 }
+                })
+                card.addView(Switch(this).apply {
+                    text = getString(R.string.left_behind_alert); textSize = 15f; setTextColor(col(R.color.text))
+                    isChecked = n.leftBehindEnabled; setPadding(0, dp(4), 0, dp(4))
+                    setOnCheckedChangeListener { _, v -> app.setLeftBehindEnabled(v) }
+                })
+                card.addView(label(getString(R.string.left_behind_help), R.color.muted, 12f))
+                if (n.leftBehindEnabled) {
+                    fun graceWord(sec: Int) = getString(R.string.left_behind_seconds, ltr(sec.toString()))
+                    card.addView(row(
+                        label(getString(R.string.left_behind_grace), size = 14f, colorId = R.color.muted).weight(),
+                        button(graceWord(n.leftBehindGraceSeconds), Look.TONAL) {
+                            val choices = LeftBehindPolicy.GRACE_CHOICES
+                            AlertDialog.Builder(this).setTitle(R.string.left_behind_grace)
+                                .setSingleChoiceItems(choices.map(::graceWord).toTypedArray(), choices.indexOf(n.leftBehindGraceSeconds)) { d, w ->
+                                    app.setLeftBehindGraceSeconds(choices[w]); d.dismiss(); render()
+                                }
+                                .setNegativeButton(android.R.string.cancel, null).show()
+                        }.apply { contentDescription = getString(R.string.left_behind_grace) + ", " + graceWord(n.leftBehindGraceSeconds) },
+                    ))
+                }
+                card.addView(linkViews.separator().apply {
+                    (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(10); bottomMargin = dp(6); marginStart = 0; marginEnd = 0 }
+                })
+                card.addView(Switch(this).apply {
+                    text = getString(R.string.auto_mute_ads); textSize = 15f; setTextColor(col(R.color.text))
+                    isChecked = n.autoMuteAds; setPadding(0, dp(4), 0, dp(4))
+                    setOnCheckedChangeListener { _, v -> n.autoMuteAds = v }
+                })
+                card.addView(label(getString(R.string.auto_mute_ads_help), R.color.muted, 12f))
             }
             box.addView(card)
         }
@@ -1175,11 +1251,41 @@ class MainActivity : Activity() {
         addView(button(getString(R.string.link_diagnostics), Look.TONAL) { openLinkSection(LinkSection.DIAGNOSTICS) })
     }
 
+    private fun formatSimLine(sim: Sim): String {
+        val signal = if (sim.hasService) {
+            val raw = listOfNotNull("${sim.signal.coerceIn(0, 4)}/4", sim.net?.takeIf { it.isNotEmpty() }).joinToString(" ")
+            getString(R.string.link_sim_signal_ltr, ltr(raw))
+        } else {
+            getString(R.string.no_service)
+        }
+        return listOfNotNull(
+            sim.name.ifEmpty { getString(R.string.sim_n, sim.slot + 1) },
+            sim.carrier.takeIf { it.isNotEmpty() && it != sim.name },
+            signal,
+            if (sim.roaming) "R" else null,
+        ).joinToString(" · ")
+    }
+
+    private fun telemetrySummaryCard(): View? {
+        val s = app.state
+        val liveSims = s.mergedSims
+        val flags = ArrayList<String>(4)
+        if (s.effectiveHotspot == true) flags += getString(R.string.hotspot)
+        if (s.effectiveVpn == true) flags += getString(R.string.vpn_short)
+        if (s.net?.optBoolean("share") == true) flags += getString(R.string.share_vpn)
+        if (s.ecoActive) flags += getString(R.string.eco_badge)
+        if (liveSims.isEmpty() && flags.isEmpty()) return null
+        return linkViews.card(14).apply {
+            for (sim in liveSims) addView(label(formatSimLine(sim), size = 14f))
+            if (flags.isNotEmpty()) addView(label(flags.joinToString(" · "), if (s.ecoActive) R.color.warn else R.color.accent, 13f, bold = true))
+        }
+    }
+
     private fun linkNetwork(connected: Boolean, status: String): View {
         val s = app.state
         val phone = linkViews.card(14)
         val st = s.status.takeIf { connected && s.hasLiveStatus }
-        val liveSims = if (st != null) s.sims else emptyList()
+        val liveSims = if (st != null || s.telemetry != null) s.mergedSims else emptyList()
         app.transport.takeIf { connected && it != "none" }?.let {
             phone.addView(label(getString(R.string.link_network_transport, it.uppercase()), R.color.muted, 13f))
         }
@@ -1195,9 +1301,7 @@ class MainActivity : Activity() {
             if (h.optString("state") == "running" && h.optBoolean("stopsOnUnplug")) phone.addView(label(getString(R.string.helper_stops_on_unplug), R.color.warn, 13f))
         }
         for (sim in liveSims) {
-            val line = listOfNotNull(sim.name.ifEmpty { getString(R.string.sim_n, sim.slot + 1) }, sim.carrier.takeIf { it.isNotEmpty() && it != sim.name },
-                if (sim.hasService) getString(R.string.link_sim_signal, sim.signal.coerceIn(0, 4), sim.net.orEmpty()).trim() else getString(R.string.no_service), if (sim.roaming) "R" else null).joinToString(" · ")
-            phone.addView(label(line, size = 14f))
+            phone.addView(label(formatSimLine(sim), size = 14f))
         }
         st?.optJSONArray("clients")?.let { a ->
             val names = (0 until a.length()).map { a.getJSONObject(it) }.map { (if (it.optBoolean("self")) "● " else "○ ") + it.optString("name") + if (it.optBoolean("audio")) " ♪" else "" }
@@ -1220,11 +1324,12 @@ class MainActivity : Activity() {
             }
             fun current(key: String) = net?.opt(key) as? Boolean
             toggle(R.string.mobile_data, "data", current("data"))
-            toggle(R.string.hotspot, "hotspot", current("hotspot"), can?.optBoolean("hotspot", true) ?: true)
+            toggle(R.string.hotspot, "hotspot", current("hotspot") ?: s.effectiveHotspot, can?.optBoolean("hotspot", true) ?: true)
             toggle(R.string.bt_tethering, "bt", current("bt"), can?.optBoolean("bt", true) ?: true)
             toggle(R.string.airplane, "airplane", current("airplane"))
             toggle(R.string.share_vpn, "share", current("share"))
-            if (net?.optBoolean("vpn") == true) sw.addView(label(getString(R.string.vpn_up), R.color.ok, 13f))
+            if (s.effectiveVpn == true) sw.addView(label(getString(R.string.vpn_up), R.color.ok, 13f))
+            if (s.ecoActive) sw.addView(label(getString(R.string.eco_badge), R.color.warn, 13f, bold = true))
             net?.optJSONObject("proxy")?.optJSONArray("addrs")?.let { a ->
                 if (net.optBoolean("share")) for (i in 0 until a.length()) a.getJSONObject(i).let { ad ->
                     sw.addView(label("${ad.optString("kind")}: ${ad.optString("ip")}:${net.optJSONObject("proxy")?.optInt("port")}  ·  ${ad.optString("pac")}", R.color.muted, 12f).apply { setTextIsSelectable(true) })

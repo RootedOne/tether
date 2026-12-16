@@ -4,8 +4,11 @@ import app.tether.core.CallEntry
 import app.tether.core.Contact
 import app.tether.core.Ext
 import app.tether.core.Phone
+import app.tether.core.ScheduleValidator
 import app.tether.core.Sms
 import app.tether.core.T
+import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.TelemetryState
 import app.tether.core.numberKey
 import org.json.JSONArray
 import org.json.JSONObject
@@ -39,6 +42,9 @@ data class Problem(val kind: String, val detail: String? = null) {
         const val CONTACT_NOT_SAVED = "contact_not_saved"; const val SEND_LATER = "send_later"; const val TOO_LONG = "too_long"
         const val CALL_FAILED = "call_failed"; const val NO_ANSWER = "no_answer"; const val PAIRING_EXPIRED = "pairing_expired"
         const val UNKNOWN_DEVICE = "unknown_device"; const val OTHER = "other"
+        const val SCHEDULE_BODY_TOO_LONG = "schedule_body_too_long"; const val SCHEDULE_IN_PAST = "schedule_in_past"
+        const val SCHEDULE_TOO_FAR = "schedule_too_far"; const val SCHEDULE_QUEUE_FULL = "schedule_queue_full"
+        const val SCHEDULE_EMPTY_RECIPIENT = "schedule_empty_recipient"
     }
 }
 
@@ -82,6 +88,8 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
      *  to, whichever came last (#97; older saved states lack it: then [threadSim], else the newest incoming text). */
     val textSim = HashMap<String, Int>()
     var status: JSONObject? = null; private set
+    /** Live delta telemetry (`x.tether.telemetry/1`), cleared on disconnect and wipe. */
+    var telemetry: TelemetryState? = null; private set
     var lists = BlockLists(); private set
     /** Texts the Android phone keeps to send later (`sms.scheduled`), earliest first. */
     var scheduled: List<ScheduledText> = emptyList(); private set
@@ -133,6 +141,55 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
 
     val sims: List<Sim> get() = status?.optJSONArray("sims").mapObjects(Sim::of)
     val defaultSub: Int? get() = status?.optIntOrNull("defaultSub")
+
+    /** SIMs from `status` overlaid with live `x.tether.telemetry/1` deltas; signal is zeroed when out of service. */
+    val mergedSims: List<Sim> get() {
+        val base = sims.map { if (it.hasService) it else it.copy(signal = 0) }
+        val tSims = telemetry?.sims ?: return base
+        val bySlot = tSims.associateBy { it.sl }
+        val seen = HashSet<Int>()
+        val out = base.mapTo(ArrayList(maxOf(base.size, tSims.size))) { sim ->
+            val t = bySlot[sim.slot]
+            if (t == null) sim else {
+                seen += sim.slot
+                val nextService = t.sv ?: sim.service
+                val inService = nextService == null || nextService == "in"
+                val nextSignal = if (inService) (if (t.sg >= 0) t.sg.coerceIn(0, 4) else sim.signal) else 0
+                sim.copy(
+                    carrier = t.cr.ifEmpty { sim.carrier },
+                    net = t.nt ?: sim.net,
+                    service = nextService,
+                    signal = nextSignal,
+                )
+            }
+        }
+        for (t in tSims) if (t.sl !in seen) {
+            out += Sim(t.sl, -(t.sl + 1), t.cr, t.cr, if (t.hasService) t.sg.coerceIn(0, 4) else 0, t.nt, t.sv, false)
+        }
+        return out
+    }
+
+    /** Host battery percentage and charging flag, preferring live telemetry over the older `status` snapshot. */
+    val effectiveBattery: Pair<Int, Boolean>? get() {
+        val tBat = telemetry?.bat?.takeIf { it in 0..100 }
+        if (tBat != null) return tBat to (telemetry?.chg ?: (status?.optBoolean("charging") == true))
+        val sBat = status?.optInt("battery", -1)?.takeIf { it in 0..100 } ?: return null
+        return sBat to (status?.optBoolean("charging") == true)
+    }
+
+    val helperHealth: HelperHealthState? get() = telemetry?.hlp
+        ?: status?.optJSONObject("ext")?.optJSONObject(Ext.TELEMETRY)?.optString("hlp")?.let(HelperHealthState::fromWire)
+    val helperOffline: Boolean get() = helperHealth != null && helperHealth != HelperHealthState.ALIVE
+    val ecoActive: Boolean get() = telemetry?.eco
+        ?: (status?.optJSONObject("ext")?.optJSONObject(Ext.TELEMETRY)?.optBoolean("eco") == true)
+    val hostAirplane: Boolean get() = net?.optBoolean("airplane") == true
+    val effectiveHotspot: Boolean? get() = telemetry?.hs ?: (net?.opt("hotspot") as? Boolean)
+    val effectiveVpn: Boolean? get() = telemetry?.vpn ?: (net?.opt("vpn") as? Boolean)
+
+    fun updateTelemetry(state: TelemetryState?) {
+        telemetry = state
+        fx.changed()
+    }
 
     /** The SIM's own name, only with two SIMs (with one it says nothing). */
     fun simName(sub: Int?): String? {
@@ -361,6 +418,19 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         val text = body.trim()
         if (text.isEmpty()) return false
         if (!link.isConnected || !canSchedule) { problem = Problem(Problem.NOT_CONNECTED); fx.changed(); return false }
+        val err = ScheduleValidator.validate(to, text, at, fx.now(), scheduled.size, isReplacement = scheduled.any { it.id == id })
+        if (err != null) {
+            problem = Problem(when (err) {
+                ScheduleValidator.Problem.EMPTY_RECIPIENT -> Problem.SCHEDULE_EMPTY_RECIPIENT
+                ScheduleValidator.Problem.EMPTY_BODY -> return false
+                ScheduleValidator.Problem.BODY_TOO_LONG -> Problem.SCHEDULE_BODY_TOO_LONG
+                ScheduleValidator.Problem.IN_PAST -> Problem.SCHEDULE_IN_PAST
+                ScheduleValidator.Problem.TOO_FAR -> Problem.SCHEDULE_TOO_FAR
+                ScheduleValidator.Problem.QUEUE_FULL -> Problem.SCHEDULE_QUEUE_FULL
+            })
+            fx.changed()
+            return false
+        }
         val item = ScheduledText(id, to, text, at, sub)
         link.send(T.SMS_SCHEDULE, item.json(), expectReply = true)
         // Shown at once; the Android phone's list replaces it in a moment.
@@ -514,6 +584,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         pendingSms.clear()
         syncing = false
         hasLiveStatus = false
+        telemetry = null
         net = null
         netAskedAt = null
         netError = null
@@ -749,6 +820,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         resetPendingIds()
         firstCallChecks = 0
         hasLiveStatus = false
+        telemetry = null
         sms = emptyList(); contacts = emptyList(); recents = emptyList(); contactsVersion = ""
         readUpTo.clear(); starred.clear(); awaitingReport.clear(); deliveredIds.clear(); drafts.clear(); threadSim.clear(); textSim.clear(); status = null; lists = BlockLists(); scheduled = emptyList(); smsSyncedUpTo = null
         outbox = emptyList(); recentsSeenUpTo = null; net = null; pendingRead.clear(); pendingSms.clear(); smsIndex.clear()

@@ -12,11 +12,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import app.tether.client.R
+import app.tether.client.ltr
 import app.tether.client.copyText
 import app.tether.client.model.ScheduleTimes
 import app.tether.client.model.ScheduledText
 import app.tether.client.model.ThreadLayout
-import app.tether.client.model.verificationCode
+import app.tether.client.model.incoming
 import app.tether.core.Sms
 
 /**
@@ -315,12 +316,14 @@ class ThreadActivity : Activity() {
         if (mine) side?.let { wrap.addView(it) }
         wrap.addView(body, LinearLayout.LayoutParams(-2, -2))
         if (!mine) side?.let { wrap.addView(it) }
-        val code = if (picking) null else m.verificationCode()
+        val code = if (picking || !m.incoming) null else app.analysisCache.get(m).let {
+            if (it != null) it.otpCode else app.analysisCache.analyzeNow(m).otpCode
+        }
         if (code == null) return wrap
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(wrap, LinearLayout.LayoutParams(-1, -2))
-            addView(button(getString(R.string.copy_code), Look.TEXT, iconId = R.drawable.ic_copy) {
+            addView(button(getString(R.string.copy_code_value, ltr(code)), Look.TEXT, iconId = R.drawable.ic_copy) {
                 copyText(code, sensitive = true)
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         }

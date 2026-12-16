@@ -36,7 +36,8 @@ class ChipsActivity : Activity() {
 
     private fun categoryName(c: ChatCategory) = getString(when (c) {
         ChatCategory.PERSONAL -> R.string.chats_personal; ChatCategory.CODES -> R.string.chats_codes
-        ChatCategory.BANKING -> R.string.chats_banking; ChatCategory.OTHER -> R.string.chats_other
+        ChatCategory.BANKING -> R.string.chats_banking; ChatCategory.ADS -> R.string.chats_ads
+        ChatCategory.OTHER -> R.string.chats_other
     })
 
     private fun render() {

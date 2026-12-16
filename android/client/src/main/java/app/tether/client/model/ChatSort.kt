@@ -1,13 +1,15 @@
 package app.tether.client.model
 
+import app.tether.core.SmsCategory
+import app.tether.core.SmsClassifier
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The Messages list's chips: automatic categories (Personal, Codes, Banking, Other) and the user's own folders.
+ * The Messages list's chips: automatic categories (Personal, Codes, Banking, Ads, Other) and the user's own folders.
  * Pure rules, no Android calls, so they are unit tested; [ChatSort] keeps the user's choices.
  */
-enum class ChatCategory { PERSONAL, CODES, BANKING, OTHER }
+enum class ChatCategory { PERSONAL, CODES, BANKING, ADS, OTHER }
 
 /**
  * A folder the user made: the chats picked for it ([threads]) plus every chat of a kind: [contacts] (from a saved
@@ -63,15 +65,21 @@ object ChatRules {
      * money → Banking, else mostly codes → Codes; a named or short sender with neither → Other. A bank that sends both
      * codes and payments goes by the larger count (a tie: Banking).
      */
-    fun classify(address: String, isContact: Boolean, bodies: List<String>): ChatCategory {
+    fun classify(address: String, isContact: Boolean, bodies: List<String>, categoryOf: ((String) -> SmsCategory)? = null): ChatCategory {
         if (isContact) return ChatCategory.PERSONAL
         val recent = bodies.take(10)
-        val bank = recent.count(::isBanking)
-        val codes = recent.count { isCode(it) && !isBanking(it) }
+        val isAd = BooleanArray(recent.size) { i ->
+            val cat = categoryOf?.invoke(recent[i]) ?: SmsClassifier.classify(address, recent[i])
+            cat == SmsCategory.ADS
+        }
+        val ads = isAd.count { it }
+        val bank = recent.indices.count { !isAd[it] && isBanking(recent[it]) }
+        val codes = recent.indices.count { !isAd[it] && isCode(recent[it]) && !isBanking(recent[it]) }
         val person = personLike(address)
         // A person's number needs most of its texts to be automatic before it leaves Personal.
         val need = if (person) (recent.size + 1) / 2 else 1
         return when {
+            ads >= need && ads >= bank && ads >= codes -> ChatCategory.ADS
             bank >= need && bank >= codes -> ChatCategory.BANKING
             codes >= need -> ChatCategory.CODES
             person -> ChatCategory.PERSONAL
@@ -112,11 +120,16 @@ class ChatSort(json: String?, private val save: (String) -> Unit) {
     private fun cat(name: String) = runCatching { ChatCategory.valueOf(name) }.getOrNull()
 
     /** A chat's categories: the ones set by hand (maybe none), else the automatic one. */
-    fun categories(thread: Long, address: String, isContact: Boolean, bodies: () -> List<String>): Set<ChatCategory> =
-        moved[thread] ?: setOf(ChatRules.classify(address, isContact, bodies()))
+    fun categories(
+        thread: Long,
+        address: String,
+        isContact: Boolean,
+        categoryOf: ((String) -> SmsCategory)? = null,
+        bodies: () -> List<String>,
+    ): Set<ChatCategory> = moved[thread] ?: setOf(ChatRules.classify(address, isContact, bodies(), categoryOf))
 
     fun category(thread: Long, address: String, isContact: Boolean, bodies: () -> List<String>): ChatCategory? =
-        categories(thread, address, isContact, bodies).firstOrNull()
+        categories(thread, address, isContact, bodies = bodies).firstOrNull()
 
     /** Puts [threads] in exactly [to] (empty: in no category, only All); null: back to the automatic category. */
     fun move(threads: Collection<Long>, to: Set<ChatCategory>?) {

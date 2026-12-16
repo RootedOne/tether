@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
 interface LinkEvents {
     fun onState(s: BleCentral.State)
     fun onUp(transport: String)
-    fun onDown()
+    fun onDown(reason: String = "unexpected")
     fun onMessage(m: Message)
     fun onAudio(f: AudioFrame)
     /** Pairing code expired / used, or the Android phone does not know this phone. */
@@ -506,7 +506,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         transport = "none"
         settingUp = false
         silenceSince = 0
-        if (wasUp) events.onDown()
+        if (wasUp) events.onDown(reason)
     }
 
     private fun disconnect(reason: String) {

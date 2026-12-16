@@ -27,6 +27,8 @@ class ChatSortTest {
         assertEquals(ChatCategory.BANKING, ChatRules.classify("MyBank", false, listOf("Withdrawal 1,200,000 from account 0123. Balance 5,400,000")))
         assertEquals(ChatCategory.BANKING, ChatRules.classify("98700", false, listOf("برداشت: ۱۲۰٬۰۰۰ ریال\nمانده: ۵٬۴۰۰٬۰۰۰")))
         assertEquals(ChatCategory.OTHER, ChatRules.classify("Irancell", false, listOf("Get 10 GB for only 50,000 this week!")))
+        assertEquals(ChatCategory.ADS, ChatRules.classify("50004000", false, listOf("جشنواره فروش ویژه! لغو۱۱")))
+        assertEquals(ChatCategory.ADS, ChatRules.classify("983000123", false, listOf("حراج بهاره و پیشنهاد ویژه")))
         assertEquals(ChatCategory.OTHER, ChatRules.classify("3000", false, emptyList()))
     }
 
@@ -100,12 +102,12 @@ class ChatSortTest {
         var saved = ""
         val s = ChatSort(null) { saved = it }
         s.put(ChatFolder(1, "Family"))
-        assertEquals(listOf("c:PERSONAL", "c:CODES", "c:BANKING", "c:OTHER", "f:1"), s.chips())
+        assertEquals(listOf("c:PERSONAL", "c:CODES", "c:BANKING", "c:ADS", "c:OTHER", "f:1"), s.chips())
         s.arrange(listOf("f:1", "c:BANKING"))
-        assertEquals("the ones not arranged follow", listOf("f:1", "c:BANKING", "c:PERSONAL", "c:CODES", "c:OTHER"), s.chips())
+        assertEquals("the ones not arranged follow", listOf("f:1", "c:BANKING", "c:PERSONAL", "c:CODES", "c:ADS", "c:OTHER"), s.chips())
         s.setHidden(ChatCategory.CODES, true)
         val again = ChatSort(saved) {}
-        assertEquals(listOf("f:1", "c:BANKING", "c:PERSONAL", "c:CODES", "c:OTHER"), again.chips())
+        assertEquals(listOf("f:1", "c:BANKING", "c:PERSONAL", "c:CODES", "c:ADS", "c:OTHER"), again.chips())
         assertEquals(setOf(ChatCategory.CODES), again.hidden)
         again.put(ChatFolder(2, "Work"))
         assertEquals("a new folder comes last", "f:2", again.chips().last())

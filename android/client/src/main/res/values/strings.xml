@@ -352,4 +352,38 @@
     <!-- Link › Messages › SIM for texts (#97) -->
     <string name="text_sim">SIM for texts</string>
     <string name="text_sim_help">A new message starts on this SIM. A conversation starts on the SIM its other side last wrote to, so a reply goes out on the SIM the text came in on, or on the SIM you chose in that conversation. Phone\'s default: the Android phone\'s default for texts.</string>
+    <!-- Live telemetry, smart SMS, Iranian USSD presets and safeguards -->
+    <string name="battery_value">Battery %1$s%2$s</string>
+    <string name="link_sim_signal_ltr">Cellular signal %1$s</string>
+    <string name="vpn_short">VPN</string>
+    <string name="eco_badge">Eco mode</string>
+    <string name="eco_banner">Emergency Battery Saver is on: the SIM phone switched off hotspot and is running in Bluetooth-only mode to keep calls and OTPs alive.</string>
+    <string name="helper_offline_short">Audio helper offline</string>
+    <string name="helper_offline_reboot">The SIM phone restarted and its audio helper is offline. Call audio stays on the SIM phone until you re-arm it there.</string>
+    <string name="helper_offline_unpaired">The SIM phone\'s audio helper is not paired. Call audio stays on the SIM phone until you pair Wireless debugging there.</string>
+    <string name="helper_offline_stopped">The SIM phone\'s audio helper is stopped. Call audio stays on the SIM phone until it starts again.</string>
+    <string name="chats_ads">Ads</string>
+    <string name="copy_code_value">Copy code %1$s</string>
+    <string name="auto_mute_ads">Auto-mute ads</string>
+    <string name="auto_mute_ads_help">Silence notifications for incoming promotional texts such as Iranian “لغو۱۱” ads.</string>
+    <string name="channel_left_behind">Left-behind alert</string>
+    <string name="left_behind_alert">Left-behind alert</string>
+    <string name="left_behind_help">Notify if the Bluetooth link drops unexpectedly for longer than the grace window.</string>
+    <string name="left_behind_grace">Grace window</string>
+    <string name="left_behind_seconds">%1$s s</string>
+    <string name="left_behind_title">Left %1$s behind?</string>
+    <string name="left_behind_text">The Bluetooth link to your SIM phone dropped unexpectedly.</string>
+    <string name="schedule_too_long">Scheduled text is longer than 5,000 characters.</string>
+    <string name="schedule_too_far">Pick a time within 400 days.</string>
+    <string name="schedule_queue_full">You can keep at most 50 scheduled texts.</string>
+    <string name="schedule_empty_recipient">Choose a recipient first.</string>
+    <string name="carrier_mci">Hamrah-e Aval</string>
+    <string name="carrier_irancell">Irancell</string>
+    <string name="carrier_rightel">Rightel</string>
+    <string name="ussd_preset_balance">Balance</string>
+    <string name="ussd_preset_internet">Remaining internet</string>
+    <string name="ussd_preset_recharge">Recharge &amp; packages</string>
+    <string name="ussd_validity">Validity</string>
+    <string name="ussd_show_raw">Raw</string>
+    <string name="ussd_show_summary">Summary</string>
 </resources>
