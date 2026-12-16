@@ -2,6 +2,7 @@ package app.tether.core.ext
 
 import app.tether.core.Ext
 import app.tether.core.Message
+import app.tether.core.T
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -26,6 +27,9 @@ data class SimTelemetry(
     val nt: String? = null,
     val sv: String? = null,
 ) {
+    /** True when the SIM has normal service (or older frames omit [sv]). */
+    val hasService: Boolean get() = sv == null || sv == "in"
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("sl", sl)
         put("sg", sg.coerceIn(-1, 4))
@@ -161,6 +165,10 @@ data class TelemetryDelta(
     }
 
     fun canonicalBytes(): ByteArray = TelemetryCodec.canonicalJson(toJson())
+
+    fun toState(): TelemetryState = TelemetryState(
+        sims = sims, bat = bat, chg = chg, hs = hs, vpn = vpn, hlp = hlp, eco = eco, ecoTh = ecoTh,
+    )
 
     companion object {
         fun fromJson(o: JSONObject): TelemetryDelta? {
@@ -422,5 +430,83 @@ class TelemetryExtension(
         if (decision is TelemetryThrottle.Decision.Send) {
             session.send(decision.type, decision.delta.toJson())
         }
+    }
+}
+
+/**
+ * Client-side handler for `x.tether.telemetry` (§7.10), mirroring Swift `TelemetryExtension`.
+ * Merges incoming snapshots and sparse deltas, drops stale frames, and requests recovery snapshots on `seq` gaps
+ * or when a delta arrives without a baseline snapshot.
+ */
+class TelemetryClientExtension(
+    var onUpdate: ((TelemetryState, Boolean) -> Unit)? = null,
+) : TetherExtension {
+    override val id = Ext.TELEMETRY
+    override val types = setOf(Ext.TELEMETRY, Ext.TELEMETRY_DELTA)
+
+    var latest: TelemetryState? = null; private set
+    var lastSeq: Int = 0; private set
+
+    private var host: ExtensionHost? = null
+    private var requestedSnapshot = false
+
+    override fun start(host: ExtensionHost) {
+        this.host = host
+    }
+
+    override fun stop() {
+        host = null
+    }
+
+    override fun onLink(session: ExtensionSession, up: Boolean) {
+        lastSeq = 0
+        requestedSnapshot = false
+        if (up && latest == null) {
+            requestedSnapshot = session.request(Ext.TELEMETRY, JSONObject()) != null
+        }
+    }
+
+    fun refresh(session: ExtensionSession): Int? {
+        requestedSnapshot = true
+        return session.request(Ext.TELEMETRY, JSONObject())
+    }
+
+    fun reset() {
+        latest = null
+        lastSeq = 0
+        requestedSnapshot = false
+    }
+
+    override fun onMessage(session: ExtensionSession, message: Message) {
+        if (message.re != null && message.t == T.ERROR) {
+            host?.log("telemetry error reply ignored")
+            return
+        }
+        val delta = TelemetryDelta.fromJson(message.b) ?: run {
+            host?.log("telemetry payload ignored: malformed ${message.t}")
+            return
+        }
+        val isFull = message.t == Ext.TELEMETRY
+        if (!isFull && delta.seq <= lastSeq) return
+        if (isFull && delta.seq < lastSeq && message.re == null) return
+
+        val urgent = delta.urg == true
+        val current = latest
+        val nextState = when {
+            isFull -> {
+                requestedSnapshot = false
+                delta.toState()
+            }
+            current != null && delta.seq == lastSeq + 1 -> current.apply(delta)
+            else -> {
+                if (!requestedSnapshot) {
+                    requestedSnapshot = session.request(Ext.TELEMETRY, JSONObject()) != null
+                }
+                (current ?: TelemetryState()).apply(delta)
+            }
+        }
+        lastSeq = delta.seq
+        latest = nextState
+        onUpdate?.invoke(nextState, urgent)
     }
 }
