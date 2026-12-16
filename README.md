@@ -90,7 +90,9 @@ other clients and tools on the same link.
 - **Notifications** for texts and missed calls, with quick reply.
 - **Link tab**: battery and signal of each SIM, remote switches for mobile data, the data SIM, Wi-Fi hotspot,
   Bluetooth tethering, airplane mode, network mode, and "Share VPN" (use the Android phone's VPN from the iPhone), plus
-  delta telemetry (`x.tether.telemetry/1`), Left-Behind disconnect alert, and helper-offline / Eco survival warnings on
+  delta telemetry (`x.tether.telemetry/1`), opportunistic encrypted local Wi-Fi/hotspot bulk sync (`x.tether.lan/1`,
+  keeping calls, audio, and urgent messages strictly on BLE with instant lossless fallback and 30 s idle auto-close),
+  Left-Behind disconnect alert, and helper-offline / Eco survival warnings on
   both iPhone and Android client (and on the iPhone: Live Activities / Dynamic Island on iOS 16.1+ and Day 5/6 sideload
   renewal reminders).
 - **Phone tools**: carrier codes such as a balance check (USSD) on either SIM (with Hamrah-e Aval, Irancell, and Rightel
@@ -110,7 +112,8 @@ parsed summary / raw toggle), Recents grouped by day, Contacts and Favourites, M
 scheduled texts (sent by the SIM phone at their time; 5,000-char, 60 s–400 d, and 50-queued parity), chat categories
 (Personal, Codes, Banking, Ads, Other) and folders backed by an off-main-thread cached SMS classifier, optional
 auto-mute for Iranian ad texts (`لغو۱۱`), a **Copy code** button in incoming messages and their notifications
-(including codes written with Persian or Arabic-Indic digits), live `x.tether.telemetry/1` host status, helper-offline
+(including codes written with Persian or Arabic-Indic digits), live `x.tether.telemetry/1` host status, opportunistic
+encrypted `x.tether.lan/1` Wi-Fi/hotspot bulk sync, helper-offline
 and Eco banners, a Left-Behind disconnect alert (`15/25/45/60 s` grace window), a low-battery notification for the SIM
 phone, the Link screen and its switches, and "Call with" for `tel:` links in other apps. See
 [docs/ANDROID-CLIENT.md](docs/ANDROID-CLIENT.md); its automatic tests run against a simulated Android phone, and a

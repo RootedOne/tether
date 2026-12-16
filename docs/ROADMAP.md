@@ -16,8 +16,8 @@ Tether is tested on one pair (a Samsung Galaxy A54 and an iPhone). Most other ro
   ship known answers per model, so a new phone does not have to find out during its first calls.
 - iPad and iOS 16 on real devices (so far simulator and build only).
 - The Android client on a real second phone (so far tested against a simulated Android phone; `x.tether.telemetry/1`,
-  smart SMS, Iranian USSD presets, and Left-Behind safeguards are now implemented), and next to an iPhone on the same
-  Android phone.
+  `x.tether.lan/1` encrypted Wi-Fi/hotspot bulk sync, smart SMS, Iranian USSD presets, and Left-Behind safeguards are
+  now implemented), and next to an iPhone on the same Android phone.
 
 ## Call audio
 
