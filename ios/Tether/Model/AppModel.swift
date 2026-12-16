@@ -83,12 +83,16 @@ final class AppModel {
     @PerceptionIgnored let extensionPort: LinkExtensionPort
     @PerceptionIgnored let echo = EchoExtension()
     @PerceptionIgnored let telemetry = TelemetryExtension()
+    @PerceptionIgnored let lan = LanClientExtension()
     @PerceptionIgnored let smsAnalysis = SmsAnalysisCache()
     @PerceptionIgnored let liveActivity = LiveActivityController()
     @PerceptionIgnored private var leftBehind = LeftBehindPolicy()
     @PerceptionIgnored private var leftBehindTask: Task<Void, Never>?
     /// Latest rich telemetry merged from `x.tether.telemetry` / `x.tether.telemetry.delta`.
     var telemetryState: TelemetryState?
+    /// Opportunistic encrypted local Wi-Fi/hotspot bulk-sync state (`x.tether.lan/1`).
+    var lanState: LanState = .idle
+    var lanSyncBytes: Int = 0
     /// Last validation or phone-side refusal for `sms.schedule` / `sms.unschedule`.
     var scheduledSmsError: String?
     /// Bumped as off-main-actor SMS analysis batches finish so visible badges update lazily.
@@ -232,7 +236,22 @@ final class AppModel {
             self.telemetryState = state
             self.refreshLiveActivity()
         }
-        for e in [echo, telemetry] as [TetherExtension] {
+        lan.onMessage = { [weak self] header, payload in
+            Task { @MainActor [weak self] in
+                guard let self, self.linkState.isConnected || AppModel.demoLinked else { return }
+                guard LanProtocol.isAllowedInboundType(header.t) else { return }
+                self.received(header, payload)
+            }
+        }
+        lan.onStateChanged = { [weak self] state, bytes in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.lanState = state
+                if bytes > 0 { self.lanSyncBytes = bytes }
+                else if state == .connecting { self.lanSyncBytes = 0 }
+            }
+        }
+        for e in [echo, telemetry, lan] as [TetherExtension] {
             do { try extensions.register(e) } catch { NSLog("[ext] not registered: %@", "\(error)") }
         }
         // An extension switched off after repeated failures: the Android phone learns it with a new sync.
@@ -574,6 +593,7 @@ final class AppModel {
         lastError = nil; selftest = nil; syncing = false; openThread = nil
         importTimeout?.cancel(); contactImport = nil
         extensions.linkDown(); extensionPort.isUp = false; extensionLine = nil
+        lan.close(); lanState = .idle; lanSyncBytes = 0
         telemetryState = nil; scheduledSmsError = nil; smsAnalysisRevision = 0
         leftBehind.resetPairing(); leftBehindTask?.cancel(); leftBehindTask = nil
         liveActivity.endAll()
@@ -597,6 +617,7 @@ final class AppModel {
         leftBehindTask?.cancel(); leftBehindTask = nil
         Notifications.shared.cancelLeftBehind()
         liveActivity.endAll()
+        lan.close(); lanState = .idle; lanSyncBytes = 0
         link.unpair()
         data = Snapshot()
         telemetryState = nil
@@ -973,6 +994,7 @@ final class AppModel {
             extensionPort.isUp = false
             stopContactImport()
             extensions.linkDown()
+            lan.close(); lanState = .idle; lanSyncBytes = 0
             calls.linkLost()
             remoteCalls = []
             // A sync cut off mid-way must start clean next time.

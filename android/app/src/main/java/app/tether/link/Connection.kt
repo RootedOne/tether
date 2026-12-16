@@ -12,6 +12,7 @@ import app.tether.core.Record
 import app.tether.core.RecordReader
 import app.tether.core.SecureSession
 import app.tether.core.SessionException
+import app.tether.core.ext.LanProtocol
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 
@@ -61,8 +62,12 @@ class Connection(val transport: Transport, private val keys: Keys, private val l
     /** Last user action (answer, dial, take) from this client, for choosing where call audio goes. */
     @Volatile var lastAction = 0L
 
+    /** Optional opportunistic bulk-sync sink (`x.tether.lan/1`). Returns false to fall back to BLE losslessly. */
+    @Volatile var bulkSink: ((ByteArray) -> Boolean)? = null
+
     private class Item(val channel: Int, val payload: ByteArray, val audio: Boolean,
-                       val raw: Record? = null, val bulk: Boolean = false, val pauseBulkAfter: Boolean = false,
+                       val raw: Record? = null, val bulk: Boolean = false, val lanEligible: Boolean = false,
+                       val pauseBulkAfter: Boolean = false,
                        val at: Long = SystemClock.elapsedRealtime(),
                        val atNs: Long = System.nanoTime())
 
@@ -85,7 +90,9 @@ class Connection(val transport: Transport, private val keys: Keys, private val l
     fun send(m: Message, bulk: Boolean = false) {
         if (state != State.UP) return
         val b = fits(m) ?: return
-        queue.put(Item(Proto.CH_CONTROL, b, false, bulk = bulk))
+        val lanEligible = bulk && LanProtocol.isAllowedBulkType(m.t)
+        if (lanEligible && queue.none { it.lanEligible } && bulkSink?.invoke(b) == true) return
+        queue.put(Item(Proto.CH_CONTROL, b, false, bulk = bulk, lanEligible = lanEligible))
     }
 
     /** A record body holds at most 65534 bytes: an oversized message is dropped with a log line, never sent

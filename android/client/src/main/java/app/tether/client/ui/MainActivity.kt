@@ -53,6 +53,7 @@ import app.tether.core.Phone
 import app.tether.core.Sms
 import app.tether.core.SmsCategory
 import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.LanState
 
 /** Recents, Contacts (Favourites), Keypad, Messages and Link: the iPhone app's five tabs. */
 class MainActivity : Activity() {
@@ -1274,6 +1275,8 @@ class MainActivity : Activity() {
         if (s.effectiveVpn == true) flags += getString(R.string.vpn_short)
         if (s.net?.optBoolean("share") == true) flags += getString(R.string.share_vpn)
         if (s.ecoActive) flags += getString(R.string.eco_badge)
+        if (s.lanState == LanState.ACTIVE) flags += getString(R.string.lan_sync_active)
+        else if (s.lanState == LanState.CONNECTING) flags += getString(R.string.lan_sync_connecting)
         if (liveSims.isEmpty() && flags.isEmpty()) return null
         return linkViews.card(14).apply {
             for (sim in liveSims) addView(label(formatSimLine(sim), size = 14f))

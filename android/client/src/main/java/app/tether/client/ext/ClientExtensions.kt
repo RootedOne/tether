@@ -1,6 +1,7 @@
 package app.tether.client.ext
 
 import app.tether.core.ext.EchoExtension
+import app.tether.core.ext.LanClientExtension
 import app.tether.core.ext.TelemetryClientExtension
 import app.tether.core.ext.TetherExtension
 
@@ -10,7 +11,9 @@ import app.tether.core.ext.TetherExtension
  */
 fun clientExtensions(
     telemetry: TelemetryClientExtension = TelemetryClientExtension(),
+    lan: LanClientExtension = LanClientExtension(),
 ): List<TetherExtension> = listOf(
     EchoExtension(),
     telemetry,
+    lan,
 )

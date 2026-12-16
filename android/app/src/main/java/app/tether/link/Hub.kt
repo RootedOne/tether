@@ -10,6 +10,8 @@ import app.tether.adb.Adb
 import app.tether.adb.HelperHealth
 import app.tether.adb.HelperLife
 import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.LanHostExtension
+import app.tether.core.ext.LanProtocol
 import app.tether.core.ext.SimTelemetry
 import app.tether.core.ext.TelemetryExtension
 import app.tether.core.ext.TelemetryState
@@ -307,6 +309,34 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     private val telemetry: TelemetryExtension?
         get() = extensions.extensions.filterIsInstance<TelemetryExtension>().firstOrNull()
 
+    internal val lan: LanHostExtension?
+        get() = extensions.extensions.filterIsInstance<LanHostExtension>().firstOrNull()
+
+    /** Private Wi-Fi/hotspot/tethering IPv4 addresses eligible for `x.tether.lan/1` (never cellular or VPN). */
+    fun lanAddresses(): List<String> {
+        val cm = runCatching { app.getSystemService(android.net.ConnectivityManager::class.java) }.getOrNull()
+        val denied = try {
+            @Suppress("DEPRECATION")
+            cm?.allNetworks.orEmpty().filter { n ->
+                val nc = cm?.getNetworkCapabilities(n)
+                nc == null || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                    nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
+            }.mapNotNull { cm?.getLinkProperties(it)?.interfaceName }.toSet()
+        } catch (_: Throwable) { emptySet() }
+        val out = ArrayList<String>()
+        runCatching {
+            val ifaces = java.net.NetworkInterface.getNetworkInterfaces() ?: return@runCatching
+            for (ni in ifaces) {
+                if (!ni.isUp || ni.isLoopback || ni.name in denied || !LanProtocol.isAllowedInterface(ni.name)) continue
+                ni.inetAddresses.toList().filterIsInstance<java.net.Inet4Address>()
+                    .mapNotNull { it.hostAddress }
+                    .filter { LanProtocol.isAllowedAddress(it) }
+                    .forEach { out += it }
+            }
+        }
+        return out.distinct().take(LanProtocol.MAX_ADDRS)
+    }
+
     /** Extensions (protocol §7, docs/EXTENDING.md): their handlers run on their own thread, never on a link's reader. */
     private val extThread = Executors.newSingleThreadExecutor { r -> Thread(r, "ext") }
     val extensions = ExtensionRegistry(log = { Log.i(TAG, "ext: $it") }, clock = SystemClock::elapsedRealtime,
@@ -327,7 +357,13 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                 if (!c.isUp || (m.re == null && c !in targets())) return false
                 c.send(m, bulk = m.re == null); return true
             }
-        }.also { extensions.linkUp(it) }
+        }.also { link ->
+            c.bulkSink = { payload ->
+                if (audio.running) Thread.yield()
+                lan?.trySendBulk(link, payload) == true
+            }
+            extensions.linkUp(link)
+        }
     }
 
     fun addListener(l: () -> Unit) = listeners.add(l)
@@ -479,6 +515,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     }
 
     override fun onClosed(c: Connection) {
+        c.bulkSink = null
         kindPending.remove(c)
         extLinks.remove(c)?.let(extensions::linkDown)
         lastClientSeen = SystemClock.elapsedRealtime()
@@ -724,6 +761,13 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     private fun sync(c: Connection, smsSince: Long, callsSince: Long, contactsVersion: String) {
         val t0 = SystemClock.elapsedRealtime()
         val sms = app.sms.since(smsSince)
+        val calls = app.callLog.since(callsSince)
+        val version = app.contacts.version()
+        // A full snapshot replaces the client's contacts, including any copies made in iPhone Contacts.
+        val contacts = if (version != null && version != contactsVersion) app.contacts.readAll() else null
+        if (!dry(c) && !audio.running && (sms.size + calls.size + (contacts?.size ?: 0)) >= 20) {
+            lan?.prepare(ext(c), LanProtocol.CONNECT_TIMEOUT_MS.toLong())
+        }
         // Small pages on GATT even before a call: once a record starts, audio must wait for it to finish.
         val gatt = c.transport.label == "gatt"
         val weight = if (gatt || audio.running) 1500 else PAGE_WEIGHT
@@ -731,14 +775,10 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         smsPages.forEachIndexed { i, p ->
             c.send(Message(T.SMS_BATCH, JSONObject().put("items", JSONArray(p.map { it.json() })).put("more", i < smsPages.size - 1)), bulk = true)
         }
-        val calls = app.callLog.since(callsSince)
         val callPages = paginate(calls, weight) { 110 }
         callPages.forEachIndexed { i, p ->
             c.send(Message(T.CALLS_BATCH, JSONObject().put("items", JSONArray(p.map { it.json() })).put("more", i < callPages.size - 1)), bulk = true)
         }
-        val version = app.contacts.version()
-        // A full snapshot replaces the client's contacts, including any copies made in iPhone Contacts.
-        val contacts = if (version != null && version != contactsVersion) app.contacts.readAll() else null
         if (contacts != null) {
             val pages = paginate(contacts, weight) { it.weight() }
             pages.forEachIndexed { i, p ->

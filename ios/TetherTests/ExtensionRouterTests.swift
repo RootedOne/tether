@@ -99,7 +99,7 @@ final class ExtensionRouterTests: XCTestCase {
         let hello = ClientHello(kind: "iphone", name: "iPhone")
         let e = JSONEncoder(); e.outputFormatting = .sortedKeys
         let with = String(data: try e.encode(SyncBodyV1(sms: 1, calls: 2, contacts: "v", codecs: ["opus"], client: hello, caps: m.extensions.caps)), encoding: .utf8)!
-        XCTAssertTrue((with.contains(#""caps":["x.tether.echo\/1","x.tether.telemetry\/1"]"#) || with.contains(#""caps":["x.tether.echo/1","x.tether.telemetry/1"]"#)), with)
+        XCTAssertTrue((with.contains(#""caps":["x.tether.echo\/1","x.tether.telemetry\/1","x.tether.lan\/1"]"#) || with.contains(#""caps":["x.tether.echo/1","x.tether.telemetry/1","x.tether.lan/1"]"#)), with)
         let without = String(data: try e.encode(SyncBodyV1(sms: 1, calls: 2, contacts: "v", codecs: ["opus"], client: hello, caps: nil)), encoding: .utf8)!
         XCTAssertFalse(without.contains("caps"))
     }
@@ -109,5 +109,31 @@ final class ExtensionRouterTests: XCTestCase {
         feed(m, raw(Ext.telemetry, #"{"seq":1,"ts":1763800000000,"bat":73,"chg":true,"hs":false,"vpn":true,"hlp":"alive"}"#))
         XCTAssertEqual(m.telemetryState?.bat, 73)
         XCTAssertEqual(m.telemetryState?.vpn, true)
+    }
+
+    func testLanExtensionDeliversBulkSmsBatchThroughAppModel() throws {
+        linkUp(m)
+        let server = try XCTUnwrap(LanHostServer(host: "127.0.0.1", ttlMs: 5_000, idleTimeoutMs: 5_000))
+        defer { server.close() }
+        m.lan.allowLoopback = true
+        defer { m.lan.allowLoopback = false }
+        feed(m, raw(MsgType.status, "{\(minimalStatus),\"caps\":[\"x.tether.lan/1\"]}"))
+        let offerJson = String(data: try JSONEncoder().encode(server.offer), encoding: .utf8)!
+        feed(m, raw(Ext.lan, offerJson))
+        XCTAssertTrue(server.waitUntilReady(timeoutMs: 2_000))
+        let batch = Data(#"{"t":"sms.batch","b":{"items":[{"id":777,"thread":77,"addr":"+10000000001","body":"hello over lan","date":1763800000000,"box":1,"read":false}],"more":false}}"#.utf8)
+        XCTAssertTrue(server.trySendBulk(batch))
+        let deadline = Date().addingTimeInterval(2)
+        while !m.data.sms.contains(where: { $0.id == 777 }) && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertTrue(m.data.sms.contains(where: { $0.id == 777 && $0.body == "hello over lan" }))
+        server.close()
+        let idleDeadline = Date().addingTimeInterval(2)
+        while m.lanState != .idle && Date() < idleDeadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertEqual(m.lanState, .idle)
+        XCTAssertGreaterThan(m.lanSyncBytes, 0)
     }
 }

@@ -2,6 +2,7 @@ package app.tether.ext
 
 import app.tether.TetherApp
 import app.tether.core.ext.EchoExtension
+import app.tether.core.ext.LanHostExtension
 import app.tether.core.ext.TelemetryExtension
 import app.tether.core.ext.TetherExtension
 
@@ -13,4 +14,5 @@ import app.tether.core.ext.TetherExtension
 fun phoneExtensions(app: TetherApp): List<TetherExtension> = listOf(
     EchoExtension(),
     TelemetryExtension(snapshotProvider = { app.hub.telemetrySnapshot() }),
+    LanHostExtension(addressProvider = { app.hub.lanAddresses() }),
 )
