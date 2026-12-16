@@ -19,8 +19,8 @@
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Shared Android core | `android/core` | Pure-JVM protocol and logic used by both Android apps: framing, the handshake (both sides), sealed records, message types, G.711 and Opus (Concentus), `x.tether.telemetry/1` host/client handlers, `SmsClassifier`, `OtpExtractor`, `IranUssd`, `LeftBehindPolicy`, and `ScheduleValidator` |
-| Android client | `android/client` | The iPhone app's job on a second Android phone: BLE central with L2CAP / GATT pipe and the iPhone's reconnect rules, live `x.tether.telemetry/1` status, helper-offline/Eco banners, Left-Behind alert, cached SMS classification & ad auto-mute, Iranian USSD presets, self-managed Telecom calls, call audio with the ported playout buffer, the five tabs, notifications. See [ANDROID-CLIENT.md](ANDROID-CLIENT.md) |
+| Shared Android core | `android/core` | Pure-JVM protocol and logic used by both Android apps: framing, the handshake (both sides), sealed records, message types, G.711 and Opus (Concentus), `x.tether.telemetry/1` and `x.tether.lan/1` host/client handlers, `SmsClassifier`, `OtpExtractor`, `IranUssd`, `LeftBehindPolicy`, and `ScheduleValidator` |
+| Android client | `android/client` | The iPhone app's job on a second Android phone: BLE central with L2CAP / GATT pipe and the iPhone's reconnect rules, live `x.tether.telemetry/1` status, opportunistic `x.tether.lan/1` Wi-Fi bulk sync, helper-offline/Eco banners, Left-Behind alert, cached SMS classification & ad auto-mute, Iranian USSD presets, self-managed Telecom calls, call audio with the ported playout buffer, the five tabs, notifications. See [ANDROID-CLIENT.md](ANDROID-CLIENT.md) |
 | Android app | `android/app` | BLE peripheral and foreground service (`link/`), sync of SMS, contacts and call log (`data/`), `BOOT_COMPLETED` helper-health detection, Emergency Battery Saver, scheduled SMS alarms, Telecom: the default-dialer InCallService, call screening and a self-managed test line (`telecom/`), the audio bridge to the helper (`audio/`), in-app Wireless debugging pairing (`adb/`), the Share VPN proxy, its own small UI |
 | Shell helper | `android/helper` | Started by the app as the shell user over the phone's own Wireless debugging. Captures the call downlink and injects the uplink through Android's call-audio interception API (with fallbacks), and changes network settings an app may not (mobile data, hotspot, tethering, airplane mode, network mode, data SIM) |
 | iOS app | `ios/Tether` | SwiftUI: Recents, Contacts with Favourites, Keypad, Messages (categories, starred, scheduled, OTP copy), Link (telemetry, USSD cards, safeguards). CallKit for calls, AVAudioEngine with voice processing and Opus for audio, local notifications, ActivityKit controller |
@@ -61,8 +61,15 @@ a waiting iPhone app connect (see protocol/PROTOCOL.md §1).
 
 The SIM phone finishes each GATT record before choosing the next one, so pending call events and audio can go ahead of
 queued sync pages and unsolicited `x.tether.telemetry/1` delta frames. The sync uses smaller pages for texts, calls, contacts and history IDs on GATT. New call states
-briefly defer unsent sync records while keeping the sync in order. An individual record already being sent, such as
-one with a large contact photo, still has to finish.
+briefly defer unsent sync records while keeping the sync in order. An individual record already being sent, such as one with a large contact photo, still has to finish.
+
+When both peers advertise `x.tether.lan/1` and share a local Wi-Fi network or the Android phone's hotspot (with no call
+audio active), bulk sync batches (`sms.batch`, `calls.batch`, `contacts.batch`, `sync.ids`, `lists`, `sms.scheduled`,
+`sms.unread`) can opportunistically offload onto an ephemeral local TCP socket authenticated with a one-time 32-byte
+secret delivered over BLE (`HKDF-SHA256` directional keys, mutual `0xFF` `HMAC-SHA256` proof, strict monotonic `0x10`
+AES-256-GCM records; see [protocol/PROTOCOL.md §7.11](../protocol/PROTOCOL.md#711-built-in-xtetherlan-version-1)).
+Calls, `0x01` audio, wake notifications, and urgent control frames remain strictly on BLE. Any connect timeout, refusal,
+or mid-stream reset falls back immediately and losslessly to BLE, and both sides close the TCP socket after 30 s idle.
 
 ## Background behaviour
 

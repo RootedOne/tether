@@ -589,6 +589,17 @@
       ]
     },
     {
+      "id": "lan-bulk-sync",
+      "area": "link",
+      "tests": [
+        {"file": "android/core/src/test/java/app/tether/core/ext/LanExtensionTest.kt", "tests": ["LanExtensionTest"]},
+        {"file": "ios/TetherCore/Tests/TetherCoreTests/LanTransportTests.swift", "tests": ["LanTransportTests"]},
+        {"file": "android/app/src/test/java/app/tether/hub/HubLanTest.kt", "tests": ["HubLanTest"]},
+        {"file": "ios/TetherTests/ExtensionRouterTests.swift", "tests": ["testLanExtensionDeliversBulkSmsBatchThroughAppModel"]},
+        {"file": "android/client/src/test/java/app/tether/client/TelemetryClientIntegrationTest.kt", "tests": ["syncAnnouncesTelemetryCapAndMergesHostSnapshotAndDeltas"]}
+      ]
+    },
+    {
       "id": "test-guards-and-adb",
       "area": "safety",
       "tests": [

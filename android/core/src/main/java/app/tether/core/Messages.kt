@@ -85,6 +85,8 @@ object Ext {
     /** The built-in delta telemetry extension (§7.10). */
     const val TELEMETRY = "x.tether.telemetry"
     const val TELEMETRY_DELTA = "x.tether.telemetry.delta"
+    /** The built-in opportunistic encrypted LAN bulk-sync extension (§7.11). */
+    const val LAN = "x.tether.lan"
 }
 
 data class Sms(val id: Long, val thread: Long, val addr: String, val body: String, val date: Long,

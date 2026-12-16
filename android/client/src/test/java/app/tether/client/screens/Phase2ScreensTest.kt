@@ -23,6 +23,7 @@ import app.tether.client.ui.describe
 import app.tether.core.LeftBehindPolicy
 import app.tether.core.T
 import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.LanState
 import app.tether.core.ext.SimTelemetry
 import app.tether.core.ext.TelemetryState
 import org.json.JSONArray
@@ -83,6 +84,12 @@ class Phase2ScreensTest {
         assertTrue(all, "Irancell" in all && s(R.string.no_service) in all)
         assertTrue(all, "\u206614%\u2069" in all)
         assertTrue(all, s(R.string.eco_badge) in all && s(R.string.hotspot) in all && s(R.string.vpn_short) in all)
+        app.state.updateLan(LanState.ACTIVE, 4096L)
+        Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.lan_sync_active)))
+        app.state.updateLan(LanState.CONNECTING)
+        Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.lan_sync_connecting)))
 
         // Foreground link notification summary includes LTR-isolated signal and battery.
         val summary = app.notifier.linkNotificationText()

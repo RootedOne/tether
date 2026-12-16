@@ -135,6 +135,22 @@ extension AppModel {
         if args.contains("-TetherDemoPhoneTools") {
             ussdResult = UssdResult(ok: true, text: "Your balance is 12.40. Valid until 30 Dec.", err: nil)
         }
+        if args.contains("-TetherDemoLanActive") {
+            lanState = .active
+            lanSyncBytes = 1_114_029
+        } else if args.contains("-TetherDemoLanFallback") {
+            lan.connectTimeoutMs = 400
+            lan.onStateChanged = { [weak self] state, bytes in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.lanState = state
+                    if bytes > 0 { self.lanSyncBytes = bytes }
+                    NSLog("[lan-demo] state=%@ bytes=%d", state.rawValue, bytes)
+                }
+            }
+            let probe = LanOffer(addrs: ["10.255.255.1"], port: 1, ticketId: "demo-fallback", secret: Data(1...32).base64URL(), ttlMs: 2_000)
+            lan.connect(offer: probe)
+        }
         if args.contains("-TetherDemoCall") {
             let dialing = args.contains("-TetherDemoDialing")
             callScreen = CallScreen(uuid: UUID(), number: "+15550101", name: "Sara Ahmadi", state: dialing ? "dialing" : "active",

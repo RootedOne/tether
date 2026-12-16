@@ -524,6 +524,7 @@ final class AppModelReceivedTests: XCTestCase {
 
     func testAuditedViewsRenderWithoutPerceptionWarningsAndUseValidSymbols() {
         XCTAssertNotNil(UIImage(systemName: "bell.slash"))
+        XCTAssertNotNil(UIImage(systemName: "wifi"))
 
         linkUp(m)
         feed(m, wireJSON(MsgType.status, #"{"device":"Android","battery":65,"charging":false,"sims":[{"slot":0,"sub":1,"name":"SIM 1","carrier":"MCI","signal":3,"net":"4G","service":"in"},{"slot":1,"sub":2,"name":"SIM 2","carrier":"Irancell","signal":4,"net":"4G","service":"in"}],"defaultSub":1,"dialer":true,"helper":{"state":"running","up":true,"down":true},"wifi":true,"adbWifi":true,"tools":{"ussd":true,"find":true,"ringer":true,"schedule":true},"ringer":"normal","caps":["x.tether.echo/1","x.tether.telemetry/1","x.tether.schedule/1"]}"#))
@@ -541,6 +542,8 @@ final class AppModelReceivedTests: XCTestCase {
         m.showCallScreen = false
         m.notice = "Sample notice"
         m.lastError = "Sample error"
+        m.lanState = .active
+        m.lanSyncBytes = 4096
         let sampleContact = m.data.contacts.first ?? Contact(id: 1, name: "Sara Test", phones: [Phone(n: "+10000000003")], emails: ["sara@example.com"], starred: true)
         m.startUssd("*140*11#", sub: 1)
         feed(m, wireJSON(MsgType.ussdResult, #"{"ok":true,"text":"اعتبار شما 50000 ریال است","session":true}"#))

@@ -38,6 +38,8 @@ import app.tether.core.Sms
 import app.tether.core.SmsCategory
 import app.tether.core.ext.ExtensionLink
 import app.tether.core.ext.ExtensionRegistry
+import app.tether.core.ext.LanClientExtension
+import app.tether.core.ext.LanProtocol
 import app.tether.core.ext.TelemetryClientExtension
 import app.tether.client.ext.clientExtensions
 import org.json.JSONObject
@@ -63,6 +65,7 @@ class ClientApp : Application(), LinkEvents {
     lateinit var calls: CallTracker; private set
     lateinit var extensions: ExtensionRegistry; private set
     lateinit var telemetry: TelemetryClientExtension; private set
+    lateinit var lan: LanClientExtension; private set
     lateinit var analysisCache: SmsAnalysisCache; private set
     lateinit var leftBehind: LeftBehindPolicy; private set
     lateinit var audio: CallAudio; private set
@@ -110,8 +113,18 @@ class ClientApp : Application(), LinkEvents {
         val codecs = if (runCatching { OpusCodec.available() }.getOrDefault(false)) listOf("opus", "pcmu") else listOf("pcmu")
         // Extensions (protocol §7, docs/EXTENDING.md): register yours here. Handlers run on the main thread.
         telemetry = TelemetryClientExtension { snap, _ -> state.updateTelemetry(snap) }
+        lan = LanClientExtension(
+            onMessage = { m ->
+                main.post {
+                    if (link.isConnected && LanProtocol.isAllowedInboundType(m.t)) core.message(m)
+                }
+            },
+            onStateChanged = { s, bytes ->
+                main.post { state.updateLan(s, bytes) }
+            },
+        )
         extensions = ExtensionRegistry(log = { journal.add("ext: $it") }).apply {
-            for (e in clientExtensions(telemetry)) runCatching { register(e) }.onFailure { journal.add("ext: not registered: ${it.message}") }
+            for (e in clientExtensions(telemetry, lan)) runCatching { register(e) }.onFailure { journal.add("ext: not registered: ${it.message}") }
             start()
         }
         val extLink = object : ExtensionLink {
@@ -170,6 +183,7 @@ class ClientApp : Application(), LinkEvents {
         applyLeftBehind(LeftBehindPolicy.Action.Cancel)
         leftBehind.resetPairing()
         telemetry.reset()
+        lan.close()
         analysisCache.clear()
         state.wipe()
         LinkService.start(this)
@@ -180,6 +194,7 @@ class ClientApp : Application(), LinkEvents {
         applyLeftBehind(LeftBehindPolicy.Action.Cancel)
         leftBehind.resetPairing()
         telemetry.reset()
+        lan.close()
         analysisCache.clear()
         link.unpair()
         state.wipe()
@@ -314,6 +329,7 @@ class ClientApp : Application(), LinkEvents {
                 else -> LeftBehindPolicy.DisconnectReason.UNEXPECTED
             }
             telemetry.reset()
+            lan.close()
             core.linkDown()
             applyLeftBehind(leftBehind.onDisconnected(mapped, System.currentTimeMillis()))
             changed()

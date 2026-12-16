@@ -857,6 +857,8 @@ struct TelemetryStatusSection: View {
 
     @ViewBuilder private var bodyContent: some View {
         let t = model.telemetryState
+        let lanState = model.lanState
+        let lanBytes = model.lanSyncBytes
         let battery = t?.bat ?? status.battery
         let charging = t?.chg ?? status.charging
         let mergedSims: [SimInfo] = status.sims.map { sim in
@@ -893,6 +895,23 @@ struct TelemetryStatusSection: View {
             }
             LabeledContent("Default phone app", value: status.dialer ? String(localized: "Tether") : String(localized: "Not set"))
             LabeledContent("Wireless debugging", value: status.adbWifi ? String(localized: "On") : String(localized: "Off"))
+            if lanState == .active || lanState == .connecting || lanBytes > 0 {
+                LabeledContent("Bulk sync") {
+                    HStack(spacing: 6) {
+                        Image(systemName: "wifi")
+                            .foregroundStyle(lanState == .active ? Color.accentColor : Color.secondary)
+                        if lanState == .active {
+                            Text("Fast Wi-Fi sync")
+                        } else if lanState == .connecting {
+                            Text("Connecting to Wi-Fi…")
+                        } else {
+                            let formatted = ByteCountFormatter.string(fromByteCount: Int64(lanBytes), countStyle: .file)
+                            Text("Wi-Fi sync · \(formatted)")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
         }
     }
 }

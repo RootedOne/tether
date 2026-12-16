@@ -8,6 +8,7 @@ import app.tether.core.ScheduleValidator
 import app.tether.core.Sms
 import app.tether.core.T
 import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.LanState
 import app.tether.core.ext.TelemetryState
 import app.tether.core.numberKey
 import org.json.JSONArray
@@ -90,6 +91,9 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
     var status: JSONObject? = null; private set
     /** Live delta telemetry (`x.tether.telemetry/1`), cleared on disconnect and wipe. */
     var telemetry: TelemetryState? = null; private set
+    /** Opportunistic encrypted LAN bulk-sync state (`x.tether.lan/1`). */
+    var lanState: LanState = LanState.IDLE; private set
+    var lanSyncBytes: Long = 0L; private set
     var lists = BlockLists(); private set
     /** Texts the Android phone keeps to send later (`sms.scheduled`), earliest first. */
     var scheduled: List<ScheduledText> = emptyList(); private set
@@ -188,6 +192,14 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
 
     fun updateTelemetry(state: TelemetryState?) {
         telemetry = state
+        fx.changed()
+    }
+
+    fun updateLan(state: LanState, bytes: Long = 0L) {
+        val nextBytes = if (bytes > 0L) bytes else if (state == LanState.CONNECTING) 0L else lanSyncBytes
+        if (lanState == state && lanSyncBytes == nextBytes) return
+        lanState = state
+        lanSyncBytes = nextBytes
         fx.changed()
     }
 
@@ -585,6 +597,8 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         syncing = false
         hasLiveStatus = false
         telemetry = null
+        lanState = LanState.IDLE
+        lanSyncBytes = 0L
         net = null
         netAskedAt = null
         netError = null
@@ -821,6 +835,8 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         firstCallChecks = 0
         hasLiveStatus = false
         telemetry = null
+        lanState = LanState.IDLE
+        lanSyncBytes = 0L
         sms = emptyList(); contacts = emptyList(); recents = emptyList(); contactsVersion = ""
         readUpTo.clear(); starred.clear(); awaitingReport.clear(); deliveredIds.clear(); drafts.clear(); threadSim.clear(); textSim.clear(); status = null; lists = BlockLists(); scheduled = emptyList(); smsSyncedUpTo = null
         outbox = emptyList(); recentsSeenUpTo = null; net = null; pendingRead.clear(); pendingSms.clear(); smsIndex.clear()

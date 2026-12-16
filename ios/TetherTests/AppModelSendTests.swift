@@ -38,14 +38,14 @@ final class AppModelSendTests: XCTestCase {
         XCTAssertEqual(sent.of(MsgType.sync).count, 1)
         let sync = sent.last(MsgType.sync)!
         XCTAssertFalse(sync.expectReply)
-        sync.body(is: #"{"sms":4,"calls":9,"contacts":"v7","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1","x.tether.telemetry/1"]}"#)
+        sync.body(is: #"{"sms":4,"calls":9,"contacts":"v7","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1","x.tether.telemetry/1","x.tether.lan/1"]}"#)
         XCTAssertTrue(m.syncing)
     }
 
     /// A fresh pairing (nothing here yet) asks for everything.
     func testFirstSyncAsksForEverything() {
         linkUp(m)
-        sent.last(MsgType.sync)!.body(is: #"{"sms":0,"calls":0,"contacts":"","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1","x.tether.telemetry/1"]}"#)
+        sent.last(MsgType.sync)!.body(is: #"{"sms":0,"calls":0,"contacts":"","codecs":\#(codecsJSON),"client":{"kind":"iphone","name":"iPhone"},"caps":["x.tether.echo/1","x.tether.telemetry/1","x.tether.lan/1"]}"#)
     }
 
     /// A refused delete asks for a full sync, so what the Android phone still has comes back.

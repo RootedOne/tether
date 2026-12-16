@@ -10,6 +10,7 @@
 - Messages parity: added **Starred Messages** and **Scheduled Messages** views and scheduling sheet (up to 5,000 characters, 400 days ahead, 50 queued).
 - Iranian carrier USSD quick-action cards (Hamrah-e Aval, Irancell, Rightel) in **Link** with parsed RTL summary cards and a raw-output toggle.
 - Pocket safeguards and sideload guard: Left-Behind disconnect alert (configurable grace window, default 25 s; suppressed for manual disconnect, Airplane Mode, or Bluetooth off), helper-offline warning banner in **Link** and before dialing, and Day 5 / Day 6 sideload renewal reminders (suppressed on TrollStore and certificates valid longer than 30 days).
+- Fast local Wi-Fi/hotspot bulk sync (`x.tether.lan/1`): accepts one-time encrypted-BLE offers via portable POSIX TCP (`LanClientExtension` in `TetherCore`, compatible with Apple platforms and Linux), feeds inbound bulk sync batches straight into `AppModel.received`, shows a compact **Bulk sync** status row in **Link** › **Phone** while active/connecting or after transferring bytes, adds `NSLocalNetworkUsageDescription` (EN/FA), and falls back silently to BLE when unreachable or denied.
 - Stabilization: cleared CallKit's Live Activity deferral (`setCallKitActivating(false)`) and flushed queued updates on missed, remotely ended, answered-elsewhere, failed/cancelled outgoing, and link-lost paths; fixed the `SendableClosureCaptures` warning in `CallController`; matched out-of-service signal bars between §5 `status` and `x.tether.telemetry/1`; audited SwiftUI views for `WithPerceptionTracking` escaping reads (including Messages search hit rows and selection); replaced the invalid `megaphone.slash` SF Symbol with `bell.slash` and verified all symbols against iOS 16 CoreGlyphs; restored the `Copy code <code>` accessibility label; placed **Safeguards** below **Phone** / **Call audio** in **Link**; and scoped USSD summary cards to Iranian carriers, IRR/IRT amounts, or Persian/Arabic text so generic carrier replies stay verbatim.
 
 ### Android phone
@@ -18,6 +19,7 @@
 - Emergency Battery Saver mode: configurable threshold (default 15 %) that disables Wi-Fi Hotspot via the helper into BLE-only survival mode while discharging, degrades gracefully when the helper is offline (pushing an urgent alert to prompt manual shutoff), and restores with a +5 % hysteresis (persisting manual-restore suppression across restarts and clearing it when charging/above restore threshold or disabled).
 - Scheduled SMS hardening: Android 12+ `SCHEDULE_EXACT_ALARM` fallback with a Settings prompt when exact alarms are denied, and an atomic 50-item pending cap matching iOS (replacing an existing `id` is allowed).
 - Mapped out-of-service SIM state `"none"` to `"out"` in `x.tether.telemetry/1` snapshots and removed an unreachable branch in `TelemetryThrottle`.
+- Fast local Wi-Fi/hotspot bulk sync (`x.tether.lan/1`): registers `LanHostExtension` with private Wi-Fi/hotspot/tethering IPv4 filtering (excluding cellular `TRANSPORT_CELLULAR`, `TRANSPORT_VPN`, public/CGNAT, and loopback), prepares an ephemeral listener on non-trivial syncs (≥ 20 items, skipped during active call audio or dry-run transports), routes bulk sync frames over verified TCP via `Connection.bulkSink` with instant lossless fallback to BLE on write error/reset, preserves FIFO order among queued bulk sync frames without blocking on BLE telemetry frames, and auto-closes after 30 s idle.
 
 ### Android client
 
@@ -29,10 +31,12 @@
   - Iranian carrier USSD presets and summary cards in **Carrier codes (USSD)**: carrier-detected Hamrah-e Aval (MCI), Irancell (MTN), and Rightel quick actions with parsed RTL/LTR summary cards and a **Raw** / **Summary** toggle, leaving generic non-Iranian carrier replies verbatim.
   - Left-behind alert: configurable toggle (default on) and grace-window picker (`15 / 25 / 45 / 60 s`, default `25 s`) posting a high-priority notification after an unexpected BLE disconnect, suppressed for Bluetooth off, unpair, manual disconnect/pairing, and host airplane mode.
   - Full English and Persian (`values-fa`) localization parity with Unicode LRI/PDI (`\u2066...\u2069`) isolation around phone numbers, USSD codes, OTPs, battery percentages, and signal strings.
+- Fast local Wi-Fi/hotspot bulk sync (`x.tether.lan/1`): registers `LanClientExtension` in `clientExtensions`, feeds inbound bulk sync batches through `ClientCore.message`, displays a **Fast Wi-Fi sync** / **Connecting to Wi-Fi…** indicator in the **Link** summary card (EN/FA), and closes cleanly on disconnect, pair, unpair, or 30 s idle.
 
 ### Protocol
 
 - Added the backward-compatible `x.tether.telemetry/1` extension (§7.10) for delta-encoded SIM, battery, hotspot, VPN share, helper health, and battery-saver state with 5 s debouncing, urgent bypass, and lower (bulk) priority on GATT links.
+- Added the backward-compatible `x.tether.lan/1` extension (§7.11) and cross-platform vector fixture (`protocol/fixtures/x.tether.lan.json`) for opportunistic, zero-trust encrypted local TCP bulk sync (`HKDF-SHA256` directional keys, mutual `0xFF` `HMAC-SHA256` proof, strict monotonic `0x10` AES-256-GCM records, 1.5 s connect race, 30 s idle auto-close, lossless BLE fallback, and `call.*` / `0x01` audio kept strictly on BLE).
 - Documented the 50-item queued cap for `sms.schedule` (§5).
 
 ### Call audio

@@ -384,4 +384,6 @@
     <string name="ussd_validity">اعتبار</string>
     <string name="ussd_show_raw">متن خام</string>
     <string name="ussd_show_summary">خلاصه</string>
+    <string name="lan_sync_active">همگام‌سازی سریع وای‌فای</string>
+    <string name="lan_sync_connecting">در حال اتصال به وای‌فای…</string>
 </resources>

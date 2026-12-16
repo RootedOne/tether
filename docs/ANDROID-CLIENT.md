@@ -93,7 +93,8 @@ and call history. The SIM phone stays in a bag; you use the other phone.
 - **Link screen & telemetry**: subscribes to `x.tether.telemetry/1` (`TelemetryClientExtension` in `tether-core`,
   advertised in `sync.caps` with `seq` gap recovery) to show the SIM phone's live battery (with a low-battery alert at
   a chosen level and every 5 % below it; `model/BatteryAlert.kt`), dual-SIM carrier/network/signal bars (zeroed when out
-  of service), hotspot/VPN/Share VPN/Eco indicators, and a concise deduplicated foreground link notification. When the
+  of service), hotspot/VPN/Share VPN/Eco indicators, opportunistic `x.tether.lan/1` encrypted Wi-Fi/hotspot bulk sync
+  status (with instant BLE fallback and 30 s idle auto-close), and a concise deduplicated foreground link notification. When the
   SIM phone's audio helper is offline (`dead_after_reboot`, `unpaired`, `stopped`) or Eco mode is active, warning
   banners appear on **Link** and **Keypad**. A **Left-behind alert** (configurable toggle and `15 / 25 / 45 / 60 s`
   grace window; `LeftBehindPolicy`) fires a high-priority notification after an unexpected Bluetooth disconnect and is

@@ -21,6 +21,8 @@ public enum Ext {
     /// The built-in delta telemetry extension (§7.10).
     public static let telemetry = "x.tether.telemetry"
     public static let telemetryDelta = "x.tether.telemetry.delta"
+    /// The built-in opportunistic encrypted LAN bulk-sync extension (§7.11).
+    public static let lan = "x.tether.lan"
 }
 
 /// Any JSON value: bodies an extension reads loosely, and the `status.ext` fields.
@@ -119,6 +121,8 @@ public final class ExtensionSession {
     init(_ registry: ExtensionRegistry, _ e: TetherExtension, _ port: ExtensionPort) { self.registry = registry; owner = e; self.port = port }
 
     public var transport: String { port.transport }
+    /// Call audio is active on the link now.
+    public var inCall: Bool { port.inCall }
     /// The agreed major version, or nil.
     public var version: Int? { registry.version(of: owner) }
 

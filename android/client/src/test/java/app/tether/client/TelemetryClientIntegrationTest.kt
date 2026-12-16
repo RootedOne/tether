@@ -9,6 +9,7 @@ import app.tether.core.ScheduleValidator
 import app.tether.core.T
 import app.tether.core.ext.ExtensionRegistry
 import app.tether.core.ext.HelperHealthState
+import app.tether.core.ext.LanState
 import app.tether.core.ext.SimTelemetry
 import app.tether.core.ext.TelemetryClientExtension
 import app.tether.core.ext.TelemetryDelta
@@ -45,6 +46,7 @@ class TelemetryClientIntegrationTest {
         val sync = phone.got.last { it.t == T.SYNC }
         val caps = sync.b.getJSONArray(Ext.CAPS).let { a -> (0 until a.length()).map { a.getString(it) } }
         assertTrue(caps.toString(), "${Ext.TELEMETRY}/1" in caps)
+        assertTrue(caps.toString(), "${Ext.LAN}/1" in caps)
         assertTrue(caps.toString(), "x.tether.echo/1" in caps)
 
         phone.send(T.STATUS, JSONObject().put("defaultSub", 2).put("sims", JSONArray()
@@ -84,11 +86,21 @@ class TelemetryClientIntegrationTest {
         assertFalse(after.first { it.slot == 1 }.hasService)
         assertEquals(0, after.first { it.slot == 2 }.signal)
 
+        client.state.updateLan(LanState.CONNECTING)
+        assertEquals(LanState.CONNECTING, client.state.lanState)
+        client.state.updateLan(LanState.ACTIVE, 12_345L)
+        assertEquals(LanState.ACTIVE, client.state.lanState)
+        assertEquals(12_345L, client.state.lanSyncBytes)
         client.state.linkDown()
         assertNull(client.state.telemetry)
+        assertEquals(LanState.IDLE, client.state.lanState)
+        assertEquals(0L, client.state.lanSyncBytes)
         client.state.updateTelemetry(TelemetryDelta(1, 100L, bat = 50).toState())
+        client.state.updateLan(LanState.ACTIVE, 99L)
         client.state.wipe()
         assertNull(client.state.telemetry)
+        assertEquals(LanState.IDLE, client.state.lanState)
+        assertEquals(0L, client.state.lanSyncBytes)
     }
 
     @Test fun scheduleValidationMatchesHostAndIosBounds() {
