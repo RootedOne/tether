@@ -649,9 +649,20 @@ public enum HostSelfTest {
             try expect(!ch.permissions.contains(.writeEncryptionRequired), "\(ch.uuid) has writeEncryptionRequired")
         }
         try expect(built.psmChar.value == Data([0xC2, 0x00]), "PSM must be little-endian uint16")
+        try expect(HostBlePeripheral.makeService(psm: 0).psmChar.value == nil, "PSM=0 must use dynamic read value")
+        try expect(HostBlePeripheral.psmReadResponse(publishedPSM: 0x00C0, offset: 0) == Data([0xC0, 0x00]), "dynamic PSM read offset 0 mismatch")
+        try expect(HostBlePeripheral.psmReadResponse(publishedPSM: 0x00C0, offset: 1) == Data([0x00]), "dynamic PSM read offset 1 mismatch")
+        try expect(HostBlePeripheral.psmReadResponse(publishedPSM: 0x00C0, offset: 3) == nil, "dynamic PSM read out-of-bounds must be nil")
+        try expect(HostBlePeripheral.psmReadResponse(publishedPSM: 0, offset: 0) == Data(), "PSM=0 dynamic read must be empty")
         try expect(built.rxChar.properties == [.writeWithoutResponse], "RX must be writeWithoutResponse")
         try expect(built.txChar.properties == [.notify] && built.txChar.permissions.isEmpty, "TX must be notify with empty permissions")
         try expect(built.wakeChar.properties == [.notify] && built.wakeChar.permissions.isEmpty, "Wake must be notify with empty permissions")
+
+        // Active pairing code must persist across language-switch VC rebuilds
+        let id = HostIdentity(serviceName: "app.tether.host.selftest.preserve")
+        let opened = id.openPairingWindow()
+        let current = id.currentPairingCode()
+        try expect(current?.code.token == opened.code.token, "active pairing token must persist across UI rebuilds")
 
         // Priority queue: call.state (.urgent) jumps ahead of bulk
         let q = HostOutboundQueue()

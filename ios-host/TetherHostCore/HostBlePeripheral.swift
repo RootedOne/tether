@@ -141,6 +141,11 @@ public final class HostBlePeripheral: NSObject {
     private var wakeChar: CBMutableCharacteristic?
 
     private var publishedPSM: CBL2CAPPSM = 0
+    private var publishingL2CAP = false
+    private var publishWatchdog: DispatchWorkItem?
+    private var l2capRetryItem: DispatchWorkItem?
+    private var serviceAdded = false
+    private var needsServiceRebuild = false
     private var shouldAdvertise = false
     private var subscribedTXCentrals: [CBCentral] = []
     private var subscribedWakeCentrals: [CBCentral] = []
@@ -156,7 +161,6 @@ public final class HostBlePeripheral: NSObject {
     private var activeCentralKey: Data?
     private let outboundQueue = HostOutboundQueue()
     private var l2capReadScratch = [UInt8](repeating: 0, count: 4096)
-    private var streamRunLoopThread: Thread?
 
     public init(identity: HostIdentity, queue: DispatchQueue = DispatchQueue(label: "app.tether.host.ble")) {
         self.identity = identity
@@ -201,6 +205,16 @@ public final class HostBlePeripheral: NSObject {
         let svc = CBMutableService(type: HostBleUUID.service, primary: true)
         svc.characteristics = [psmChar, rxChar, txChar, wakeChar]
         return (svc, psmChar, rxChar, txChar, wakeChar)
+    }
+
+    /// Pure helper for dynamic `didReceiveRead` responses on the PSM characteristic (`nil` means invalidOffset).
+    public static func psmReadResponse(publishedPSM: UInt16, offset: Int) -> Data? {
+        var data = Data(capacity: 2)
+        if publishedPSM != 0 {
+            data.appendLE(publishedPSM)
+        }
+        guard offset >= 0 && offset <= data.count else { return nil }
+        return data.subdata(in: offset..<data.count)
     }
 
     public func startAdvertising() {
@@ -282,28 +296,113 @@ public final class HostBlePeripheral: NSObject {
             return
         }
 
-        if service == nil {
-            if publishedPSM == 0 {
-                // Publish insecure L2CAP channel (protocol §1: NO link-layer encryption)
+        // Step 1: Publish the insecure L2CAP channel BEFORE adding the GATT service or advertising,
+        // so `psmChar` immediately carries the real 2-byte little-endian PSM.
+        if publishedPSM == 0 && (service == nil || needsServiceRebuild) {
+            if !publishingL2CAP {
+                publishingL2CAP = true
                 mgr.publishL2CAPChannel(withEncryption: false)
+                publishWatchdog?.cancel()
+                let wd = DispatchWorkItem { [weak self] in
+                    guard let self = self, self.publishingL2CAP else { return }
+                    self.publishingL2CAP = false
+                    self.rebuildServiceAndAdvertise()
+                }
+                publishWatchdog = wd
+                queue.asyncAfter(deadline: .now() + 2.5, execute: wd)
             }
-            let built = Self.makeService(psm: publishedPSM)
-            self.service = built.service
-            self.psmChar = built.psmChar
-            self.rxChar = built.rxChar
-            self.txChar = built.txChar
-            self.wakeChar = built.wakeChar
-            mgr.removeAllServices()
-            mgr.add(built.service)
+            return
         }
 
+        // Step 2: Register (or rebuild) the GATT service with the live `publishedPSM`.
+        if service == nil || needsServiceRebuild {
+            rebuildServiceAndAdvertise()
+            return
+        }
+
+        // Step 3: Start advertising once CoreBluetooth has confirmed `didAdd`.
+        if serviceAdded {
+            startAdvertisingIfNeeded()
+        }
+    }
+
+    private func rebuildServiceAndAdvertise() {
+        guard let mgr = manager, mgr.state == .poweredOn else { return }
+        publishWatchdog?.cancel()
+        publishWatchdog = nil
+        needsServiceRebuild = false
+        serviceAdded = false
+        if mgr.isAdvertising {
+            mgr.stopAdvertising()
+        }
+        subscribedTXCentrals.removeAll()
+        subscribedWakeCentrals.removeAll()
+        let built = Self.makeService(psm: publishedPSM)
+        self.service = built.service
+        self.psmChar = built.psmChar
+        self.rxChar = built.rxChar
+        self.txChar = built.txChar
+        self.wakeChar = built.wakeChar
+        mgr.removeAllServices()
+        mgr.add(built.service)
+    }
+
+    private func startAdvertisingIfNeeded() {
+        guard let mgr = manager, mgr.state == .poweredOn, serviceAdded else { return }
         if shouldAdvertise && !mgr.isAdvertising {
             // Advertise service UUID ONLY, no local name (protocol §1)
             mgr.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [HostBleUUID.service]])
-            if session == nil {
-                state = .advertising(psm: publishedPSM)
+        }
+        if session == nil {
+            state = shouldAdvertise ? .advertising(psm: publishedPSM) : .idle
+        }
+    }
+
+    private func bindCharacteristics(from svc: CBMutableService) {
+        for case let ch as CBMutableCharacteristic in svc.characteristics ?? [] {
+            switch ch.uuid {
+            case HostBleUUID.psm:
+                self.psmChar = ch
+            case HostBleUUID.rx:
+                self.rxChar = ch
+            case HostBleUUID.tx:
+                self.txChar = ch
+                if let subs = ch.subscribedCentrals {
+                    for c in subs where !subscribedTXCentrals.contains(where: { $0.identifier == c.identifier }) {
+                        subscribedTXCentrals.append(c)
+                    }
+                }
+            case HostBleUUID.wake:
+                self.wakeChar = ch
+                if let subs = ch.subscribedCentrals {
+                    for c in subs where !subscribedWakeCentrals.contains(where: { $0.identifier == c.identifier }) {
+                        subscribedWakeCentrals.append(c)
+                    }
+                }
+            default:
+                break
             }
         }
+    }
+
+    private func resetBluetoothStack(nextState: State) {
+        publishWatchdog?.cancel()
+        publishWatchdog = nil
+        l2capRetryItem?.cancel()
+        l2capRetryItem = nil
+        publishingL2CAP = false
+        publishedPSM = 0
+        service = nil
+        serviceAdded = false
+        needsServiceRebuild = false
+        psmChar = nil
+        rxChar = nil
+        txChar = nil
+        wakeChar = nil
+        subscribedTXCentrals.removeAll()
+        subscribedWakeCentrals.removeAll()
+        teardownActiveLink(reason: "bluetooth reset")
+        state = nextState
     }
 
     private func handleIncomingBytes(_ data: Data, transport: String) {
@@ -322,27 +421,12 @@ public final class HostBlePeripheral: NSObject {
     }
 
     private func processRecord(_ record: HostRecord, transport: String) {
-        if let activeSession = session, let centralKey = activeCentralKey {
-            do {
-                let (ch, payload) = try activeSession.open(record)
-                switch ch {
-                case HostProto.channelControl:
-                    delegate?.peripheral(self, didReceiveControl: payload, centralKey: centralKey, transport: transport)
-                case HostProto.channelAudio:
-                    if let frame = HostAudioFrame.parse(payload) {
-                        delegate?.peripheral(self, didReceiveAudio: frame, centralKey: centralKey)
-                    }
-                default:
-                    break
-                }
-            } catch {
-                teardownActiveLink(reason: "sealed record error")
-            }
-            return
-        }
-
-        // Handshake phase
+        // Always accept a fresh HELLO cleanly even if a prior session/channel has not yet reported disconnect.
         if record.kind == HostRecordKind.hello.rawValue {
+            if session != nil || handshake != nil || (transport == "gatt" && l2capChannel != nil) {
+                resetSessionState(keepL2CAPChannel: transport == "l2cap", resetReader: false, reason: "re-handshake")
+            }
+            activeTransport = transport
             let hs = HostPeripheralHandshake(staticKey: identity.staticKey())
             do {
                 let reply = try hs.receiveHello(
@@ -359,6 +443,25 @@ public final class HostBlePeripheral: NSObject {
             } catch {
                 enqueueRaw(HostRecord(.reject, Data([1])).encoded(), priority: .urgent)
                 self.handshake = nil
+            }
+            return
+        }
+
+        if let activeSession = session, let centralKey = activeCentralKey {
+            do {
+                let (ch, payload) = try activeSession.open(record)
+                switch ch {
+                case HostProto.channelControl:
+                    delegate?.peripheral(self, didReceiveControl: payload, centralKey: centralKey, transport: transport)
+                case HostProto.channelAudio:
+                    if let frame = HostAudioFrame.parse(payload) {
+                        delegate?.peripheral(self, didReceiveAudio: frame, centralKey: centralKey)
+                    }
+                default:
+                    break
+                }
+            } catch {
+                teardownActiveLink(reason: "sealed record error")
             }
             return
         }
@@ -396,7 +499,7 @@ public final class HostBlePeripheral: NSObject {
     }
 
     private func pumpOutbound() {
-        if let channel = l2capChannel, let outStream = channel.outputStream {
+        if activeTransport == "l2cap", let channel = l2capChannel, let outStream = channel.outputStream {
             while l2capOutBuffer.count < 8192, let next = outboundQueue.dequeue() {
                 l2capOutBuffer.append(next.data)
             }
@@ -447,24 +550,34 @@ public final class HostBlePeripheral: NSObject {
         }
     }
 
-    private func teardownActiveLink(reason: String) {
+    private func resetSessionState(keepL2CAPChannel: Bool, resetReader: Bool, reason: String) {
         let wasConnected = (session != nil)
-        if let ch = l2capChannel {
+        if !keepL2CAPChannel, let ch = l2capChannel {
             ch.inputStream?.delegate = nil
             ch.outputStream?.delegate = nil
-            ch.inputStream?.close()
-            ch.outputStream?.close()
+            if let inp = ch.inputStream {
+                CFReadStreamSetDispatchQueue(inp as CFReadStream, nil)
+                inp.close()
+            }
+            if let out = ch.outputStream {
+                CFWriteStreamSetDispatchQueue(out as CFWriteStream, nil)
+                out.close()
+            }
             l2capChannel = nil
         }
         l2capOutBuffer.removeAll(keepingCapacity: false)
         gattOutBuffer.removeAll(keepingCapacity: false)
         outboundQueue.clear()
-        reader.reset()
+        if resetReader {
+            reader.reset()
+        }
         handshake = nil
         session = nil
         activeCentralKey = nil
-        activeTransport = "none"
-        if shouldAdvertise, manager?.state == .poweredOn {
+        if !keepL2CAPChannel {
+            activeTransport = "none"
+        }
+        if shouldAdvertise, manager?.state == .poweredOn, serviceAdded {
             state = .advertising(psm: publishedPSM)
         } else {
             state = .idle
@@ -472,6 +585,10 @@ public final class HostBlePeripheral: NSObject {
         if wasConnected {
             delegate?.peripheral(self, didDisconnect: reason)
         }
+    }
+
+    private func teardownActiveLink(reason: String) {
+        resetSessionState(keepL2CAPChannel: false, resetReader: true, reason: reason)
     }
 }
 
@@ -483,11 +600,11 @@ extension HostBlePeripheral: CBPeripheralManagerDelegate {
         case .poweredOn:
             setupServiceAndAdvertiseIfReady()
         case .poweredOff:
-            teardownActiveLink(reason: "bluetooth off")
-            state = .poweredOff
+            resetBluetoothStack(nextState: .poweredOff)
+        case .resetting:
+            resetBluetoothStack(nextState: .unknown)
         case .unauthorized:
-            teardownActiveLink(reason: "unauthorized")
-            state = .unauthorized
+            resetBluetoothStack(nextState: .unauthorized)
         default:
             break
         }
@@ -497,40 +614,76 @@ extension HostBlePeripheral: CBPeripheralManagerDelegate {
         if let services = dict[CBPeripheralManagerRestoredStateServicesKey] as? [CBMutableService],
            let restored = services.first(where: { $0.uuid == HostBleUUID.service }) {
             self.service = restored
+            self.serviceAdded = true
+            bindCharacteristics(from: restored)
         }
+        // L2CAP PSMs never survive process restart in iOS; force fresh publish + service rebuild on `.poweredOn`.
+        self.publishedPSM = 0
+        self.publishingL2CAP = false
+        self.needsServiceRebuild = true
     }
 
     public func peripheralManager(_ peripheral: CBPeripheralManager, didPublishL2CAPChannel PSM: CBL2CAPPSM, error: Error?) {
-        guard error == nil else { return }
-        publishedPSM = PSM
-        if case .advertising = state {
-            state = .advertising(psm: PSM)
+        publishWatchdog?.cancel()
+        publishWatchdog = nil
+        publishingL2CAP = false
+        if error == nil && PSM != 0 {
+            publishedPSM = PSM
+            l2capRetryItem?.cancel()
+            l2capRetryItem = nil
+        } else {
+            publishedPSM = 0
+            // Schedule a one-shot retry so L2CAP upgrades cleanly if a restored channel was still tearing down.
+            l2capRetryItem?.cancel()
+            let retry = DispatchWorkItem { [weak self] in
+                guard let self = self,
+                      self.publishedPSM == 0,
+                      !self.publishingL2CAP,
+                      self.session == nil,
+                      self.manager?.state == .poweredOn else { return }
+                self.needsServiceRebuild = true
+                self.setupServiceAndAdvertiseIfReady()
+            }
+            l2capRetryItem = retry
+            queue.asyncAfter(deadline: .now() + 3.0, execute: retry)
+        }
+        rebuildServiceAndAdvertise()
+    }
+
+    public func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+        guard service.uuid == HostBleUUID.service else { return }
+        guard error == nil else {
+            serviceAdded = false
+            return
+        }
+        serviceAdded = true
+        startAdvertisingIfNeeded()
+    }
+
+    public func peripheralManagerDidStartAdvertising(_ peripheral: CBPeripheralManager, error: Error?) {
+        if error == nil, session == nil, shouldAdvertise {
+            state = .advertising(psm: publishedPSM)
         }
     }
 
     public func peripheralManager(_ peripheral: CBPeripheralManager, didOpen channel: CBL2CAPChannel?, error: Error?) {
         guard error == nil, let channel = channel else { return }
+        guard let input = channel.inputStream, let output = channel.outputStream else { return }
         teardownActiveLink(reason: "new l2cap channel")
         l2capChannel = channel
         activeTransport = "l2cap"
-        channel.inputStream?.delegate = self
-        channel.outputStream?.delegate = self
-        DispatchQueue.main.async {
-            channel.inputStream?.schedule(in: .main, forMode: .common)
-            channel.outputStream?.schedule(in: .main, forMode: .common)
-            channel.inputStream?.open()
-            channel.outputStream?.open()
-        }
+        input.delegate = self
+        output.delegate = self
+        CFReadStreamSetDispatchQueue(input as CFReadStream, queue)
+        CFWriteStreamSetDispatchQueue(output as CFWriteStream, queue)
+        input.open()
+        output.open()
     }
 
     public func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
         if request.characteristic.uuid == HostBleUUID.psm {
-            var data = Data(capacity: 2)
-            if publishedPSM != 0 {
-                data.appendLE(publishedPSM)
-            }
-            if request.offset <= data.count {
-                request.value = data.subdata(in: request.offset..<data.count)
+            if let slice = Self.psmReadResponse(publishedPSM: publishedPSM, offset: request.offset) {
+                request.value = slice
                 peripheral.respond(to: request, withResult: .success)
             } else {
                 peripheral.respond(to: request, withResult: .invalidOffset)
@@ -581,42 +734,44 @@ extension HostBlePeripheral: CBPeripheralManagerDelegate {
 
 extension HostBlePeripheral: StreamDelegate {
     public func stream(_ aStream: Stream, handle eventCode: Stream.Event) {
-        queue.async { [weak self] in
-            guard let self = self, let ch = self.l2capChannel else { return }
-            switch eventCode {
-            case .hasBytesAvailable:
-                guard let input = aStream as? InputStream else { return }
-                while input.hasBytesAvailable {
-                    let n = input.read(&self.l2capReadScratch, maxLength: self.l2capReadScratch.count)
-                    if n > 0 {
-                        if self.activeTransport == "none" {
-                            self.activeTransport = "l2cap"
+        // Bound directly to `self.queue` via CFReadStreamSetDispatchQueue / CFWriteStreamSetDispatchQueue.
+        guard let ch = self.l2capChannel,
+              (aStream === (ch.inputStream as Stream?) || aStream === (ch.outputStream as Stream?)) else {
+            return
+        }
+        switch eventCode {
+        case .hasBytesAvailable:
+            guard let input = aStream as? InputStream else { return }
+            while input.hasBytesAvailable {
+                let n = input.read(&self.l2capReadScratch, maxLength: self.l2capReadScratch.count)
+                if n > 0 {
+                    if self.activeTransport == "none" {
+                        self.activeTransport = "l2cap"
+                    }
+                    self.l2capReadScratch.withUnsafeBufferPointer { bPtr in
+                        self.reader.append(bytes: UnsafeBufferPointer(start: bPtr.baseAddress, count: n))
+                    }
+                    do {
+                        let records = try self.reader.drain()
+                        for rec in records {
+                            self.processRecord(rec, transport: "l2cap")
                         }
-                        self.l2capReadScratch.withUnsafeBufferPointer { bPtr in
-                            self.reader.append(bytes: UnsafeBufferPointer(start: bPtr.baseAddress, count: n))
-                        }
-                        do {
-                            let records = try self.reader.drain()
-                            for rec in records {
-                                self.processRecord(rec, transport: "l2cap")
-                            }
-                        } catch {
-                            self.teardownActiveLink(reason: "framing error")
-                            break
-                        }
-                    } else {
+                    } catch {
+                        self.teardownActiveLink(reason: "framing error")
                         break
                     }
+                } else {
+                    break
                 }
-            case .hasSpaceAvailable:
-                if let out = ch.outputStream {
-                    self.flushL2CAPOutput(out)
-                }
-            case .endEncountered, .errorOccurred:
-                self.teardownActiveLink(reason: "l2cap closed")
-            default:
-                break
             }
+        case .hasSpaceAvailable:
+            if let out = ch.outputStream {
+                self.flushL2CAPOutput(out)
+            }
+        case .endEncountered, .errorOccurred:
+            self.teardownActiveLink(reason: "l2cap closed")
+        default:
+            break
         }
     }
 }

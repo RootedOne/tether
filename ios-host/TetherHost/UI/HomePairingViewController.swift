@@ -58,7 +58,13 @@ public final class HomePairingViewController: UIViewController {
             action: #selector(toggleLanguageTapped)
         )
         setupUI()
-        regenerateCode()
+        if let existing = hub.identity.currentPairingCode() {
+            activePairing = existing
+            renderQR()
+            updateTtlLabel()
+        } else {
+            regenerateCode()
+        }
         refreshState()
 
         hub.onStateChanged = { [weak self] in
