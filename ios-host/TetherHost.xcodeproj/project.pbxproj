@@ -1,0 +1,1977 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01900DB8B794F8661C09D6E4 /* mfrngcod.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 09C197C8278174B8B295D616 /* mfrngcod.h */; };
+		021415920973E71479975C2B /* debug.c in Sources */ = {isa = PBXBuildFile; fileRef = 4D36C8702E8B56319569D99D /* debug.c */; };
+		027F3BA80087052EAA6D1812 /* analysis.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 84B621AD221F1DDB4BCD8795 /* analysis.h */; };
+		02F7E3144A764E5794CADCA5 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F262EEDF11E3A19E5FC5B1C /* ShareViewController.swift */; };
+		03BC26676FE150B40423F3EC /* mapping_matrix.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D598636BDE472280D6BDD48D /* mapping_matrix.h */; };
+		04346BB1151018E972C7226F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 7F71647D1C5A0452DE7455F7 /* LaunchScreen.storyboard */; };
+		04B05FDF2BAD886BE539586B /* HostIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */; };
+		05D641E02A18A7DF5576812E /* CallKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC6D8A9AD13EB38223701047 /* CallKit.framework */; };
+		06DD26AAD511D04C4AAC1743 /* HostLanServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFAF0FEA65D9022C08D9B602 /* HostLanServer.swift */; };
+		070C95881BE72FDE548D6D33 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FF68B993723D794C6D4F1AE0 /* InfoPlist.strings */; };
+		071E57964188CBEEA5F81ADE /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E42EA20D94379D8EA2E0DF43 /* CoreImage.framework */; };
+		08695EB282EF5E9129F1F043 /* static_modes_float.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = AE8E8C148109F1D753C584DB /* static_modes_float.h */; };
+		09322B62D6C38C9A0F1B0D3F /* HostIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */; };
+		09F0CC021BFA04DAD7880098 /* init_decoder.c in Sources */ = {isa = PBXBuildFile; fileRef = FFE8603FE7477F8BF127AEB8 /* init_decoder.c */; };
+		0A3EC7709B333D4680EB63ED /* bands.c in Sources */ = {isa = PBXBuildFile; fileRef = E64C7DF86F796F5489EF01D9 /* bands.c */; };
+		0ADBC0AA2ADFE6D6B6ADC7C7 /* lin2log.c in Sources */ = {isa = PBXBuildFile; fileRef = CE07997914BE0F6682C2B5CC /* lin2log.c */; };
+		0ADFA839E702EFFC5008E8F4 /* NSQ.c in Sources */ = {isa = PBXBuildFile; fileRef = 9F30961FAF76065EDBE95E40 /* NSQ.c */; };
+		0B7947C8499DC79E4EAF7825 /* opus.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 90E83DC11BD9566F7190D55F /* opus.h */; };
+		0B9173A8431DD98DF4603C0D /* HostMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90DE874DA91B664C5C874C3 /* HostMessages.swift */; };
+		0C1D4742D8D2C805029E20EB /* errors.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 06FB7A4ABA43AD410BCE38D3 /* errors.h */; };
+		0CBC7D236B173E806D2359CA /* NSQ.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = EFFD9A6908E16633578A2352 /* NSQ.h */; };
+		0D34B0ED19ABBA1C0942C6E4 /* opus_projection_decoder.c in Sources */ = {isa = PBXBuildFile; fileRef = DB46C50F23A6AAE98FC83891 /* opus_projection_decoder.c */; };
+		0E924F130C6515108DA5FADB /* opus_defines.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 1BCBEFFD5860C2022D3F620F /* opus_defines.h */; };
+		0F4BB03F298FAC5CD23098B2 /* quant_bands.c in Sources */ = {isa = PBXBuildFile; fileRef = 189964D8DE9210FCA000CC4D /* quant_bands.c */; };
+		109DDFEAC3027B8BDE3125C3 /* log2lin.c in Sources */ = {isa = PBXBuildFile; fileRef = B756A2882D6D168534F9FB38 /* log2lin.c */; };
+		13824C67CB3255396E271590 /* tables_NLSF_CB_WB.c in Sources */ = {isa = PBXBuildFile; fileRef = 9E4FF8DE1B9D3F27BE0B164D /* tables_NLSF_CB_WB.c */; };
+		14163DC103094921E4E38645 /* HostHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = C085DAACFD89657197C95844 /* HostHandshake.swift */; };
+		1418C23E363FBEAA086CA54C /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3263566D27E106294EE523 /* SceneDelegate.swift */; };
+		15A3E8CBEAE2D0D5C6B0B6A4 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3772209E1FCAD87F4E121265 /* InfoPlist.strings */; };
+		15B385BD499EDA89CE5689C1 /* LPC_analysis_filter_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 037ED1D2E055EFC06D5D6665 /* LPC_analysis_filter_FLP.c */; };
+		15F4035FFDFB8404D1428B03 /* find_LPC_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = A232B514DE6C0738B052253C /* find_LPC_FLP.c */; };
+		181D4CF0033F3BF3CCDF7951 /* libCOpus.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D83F1536CC1AF79D334DD7 /* libCOpus.a */; };
+		184C3002C622AA33E2BA5F01 /* regularize_correlations_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = C0C9BA4D408FD32E014A04C8 /* regularize_correlations_FLP.c */; };
+		1878D75C2C024183C5360932 /* arch.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = A33E32712E0721A70830ADBC /* arch.h */; };
+		1986F5112765FEFC59E2D40E /* stereo_MS_to_LR.c in Sources */ = {isa = PBXBuildFile; fileRef = 75A8622112045C1DC94331A4 /* stereo_MS_to_LR.c */; };
+		1A279BAECCD3587B1D788B6C /* VoipCallViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 416FF976DD2212B2C817BFE6 /* VoipCallViewController.swift */; };
+		1A3305F0FFF311A04017C761 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3263566D27E106294EE523 /* SceneDelegate.swift */; };
+		1C1A852F9CD486482E18FD5B /* apply_sine_window_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 0F2D86C7169127D5F5ADF82D /* apply_sine_window_FLP.c */; };
+		1C61B9A1BCB11B65302327CC /* decode_parameters.c in Sources */ = {isa = PBXBuildFile; fileRef = 9EFF4FD8ADDD5E3E769DCFA1 /* decode_parameters.c */; };
+		1D37D463E5DF7094FD41BC25 /* process_NLSFs.c in Sources */ = {isa = PBXBuildFile; fileRef = 2C0EF15425A8B32B14105A99 /* process_NLSFs.c */; };
+		1E0F7AC1A915C54DD040DF93 /* rate.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 6D6B2F3C11C29850774DFE37 /* rate.h */; };
+		1F4E8C2ADBD12A3A93515DD4 /* celt.c in Sources */ = {isa = PBXBuildFile; fileRef = C29F870EBAC8CC0A9FB732A5 /* celt.c */; };
+		2124C5A99A860E3D0EAFC179 /* structs_FLP.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 6B97D194078226F8E24B977A /* structs_FLP.h */; };
+		21BA924A3448A4C5D9A05361 /* resampler_private.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 78EB566F79BB8985CE5FFCB3 /* resampler_private.h */; };
+		2375ED034AEE1A8A72C60633 /* HostSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0087326C2BCD532A9518927 /* HostSelfTest.swift */; };
+		239D9AF9766809211ADEB78B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18DE5E93A7154284C674CB25 /* AppDelegate.swift */; };
+		2441E8F0777448FEBE09F227 /* code_signs.c in Sources */ = {isa = PBXBuildFile; fileRef = 0598DB512F6C562291FA9028 /* code_signs.c */; };
+		2669F7D88F670BBB637851FA /* tables_NLSF_CB_NB_MB.c in Sources */ = {isa = PBXBuildFile; fileRef = 646646B25B96963E47D93AD7 /* tables_NLSF_CB_NB_MB.c */; };
+		277B743591E5AD56F1D45EA9 /* celt.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = B73EAE7A7A572A53445C718F /* celt.h */; };
+		2830D6D6FD9A5CB25C1F44F4 /* scale_copy_vector_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 772850F980CD87EB4BA76EE4 /* scale_copy_vector_FLP.c */; };
+		2867735E96612C7E2B8ADC0D /* SigProc_FLP.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = E3761DD5C7079AEEE352D02A /* SigProc_FLP.h */; };
+		286A301BEE1A11DF7A5224AA /* fixed_debug.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D6A66CF8ED8C7C38D103C1B1 /* fixed_debug.h */; };
+		28B55832C3887793D23BFFC4 /* CallKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC6D8A9AD13EB38223701047 /* CallKit.framework */; };
+		2A22EF4B17C99FFE586F38C2 /* resampler_private_AR2.c in Sources */ = {isa = PBXBuildFile; fileRef = 3E43DEE3D448749CAC6273B0 /* resampler_private_AR2.c */; };
+		2A7590CB154CF40119CFD0D4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1F9B04968ABE01853B015758 /* Assets.xcassets */; };
+		2AABDD23D5B73FE4108960E4 /* vq.c in Sources */ = {isa = PBXBuildFile; fileRef = 472D2C32B96013BF113CAF9C /* vq.c */; };
+		2C3D5EF8EC7066382C2B524A /* stack_alloc.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = E1CB38D8CFADBCFEDCE22FC4 /* stack_alloc.h */; };
+		30FDD8492FBA64E3559967D8 /* celt_lpc.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 79426E8A830D286A60C9DC09 /* celt_lpc.h */; };
+		3103BB46E1BA37B9D3E59929 /* libCOpus.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D83F1536CC1AF79D334DD7 /* libCOpus.a */; };
+		31927869E6AF26182A58328E /* repacketizer.c in Sources */ = {isa = PBXBuildFile; fileRef = D9E1CFEBCA257DD9BA4F6B9C /* repacketizer.c */; };
+		32A624E58A856D14F9620C65 /* opus_projection.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 98BE2879EC2E287A6085EBF7 /* opus_projection.h */; };
+		332921C641AC86B9B7CA2516 /* control_codec.c in Sources */ = {isa = PBXBuildFile; fileRef = D6ADB527872D973EA7B79387 /* control_codec.c */; };
+		339EAAE369B8A02DADD81345 /* ShortcutsWizardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD6CAB073079DAEB620A71A /* ShortcutsWizardViewController.swift */; };
+		350023E5605F97F0A7CB4FC8 /* gain_quant.c in Sources */ = {isa = PBXBuildFile; fileRef = 7623D8E5DCF005740DD9340D /* gain_quant.c */; };
+		354606C40D4ACB01AC14CC99 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3772209E1FCAD87F4E121265 /* InfoPlist.strings */; };
+		35868AA6E57C0361027932A2 /* tables_pulses_per_block.c in Sources */ = {isa = PBXBuildFile; fileRef = A89CE79A89C5BC38251A3C12 /* tables_pulses_per_block.c */; };
+		35C51918AA7EC5665F4B203E /* tables_pitch_lag.c in Sources */ = {isa = PBXBuildFile; fileRef = 2111CF2A7A1C1A9C3002221B /* tables_pitch_lag.c */; };
+		35F3C92D20E1499C17303BAD /* pitch_est_tables.c in Sources */ = {isa = PBXBuildFile; fileRef = CD3704B6F0C6B40E148B2773 /* pitch_est_tables.c */; };
+		361D2C42C6CE686C6B103402 /* resampler_down2.c in Sources */ = {isa = PBXBuildFile; fileRef = F22C77827871031D897479B3 /* resampler_down2.c */; };
+		38C639FE36946DA007BBA170 /* control_audio_bandwidth.c in Sources */ = {isa = PBXBuildFile; fileRef = BE3AD7CD33C9073E16F0D7F1 /* control_audio_bandwidth.c */; };
+		3957EC663777DECE693535F5 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B5D57D425D1B38214A659F6 /* AppIntents.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		39CA341539901350C5E238A4 /* LPC_fit.c in Sources */ = {isa = PBXBuildFile; fileRef = F6A706DD5AFC219C7D88FF78 /* LPC_fit.c */; };
+		3C01059909B33551F4031053 /* HostCallBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1F656D20585F4734944D2D /* HostCallBridge.swift */; };
+		3CA9DDF0322AB8EB4992CAD3 /* stereo_find_predictor.c in Sources */ = {isa = PBXBuildFile; fileRef = A2225C957A61583D90340718 /* stereo_find_predictor.c */; };
+		3D376FED91B380D3CCD0EBC0 /* tables_other.c in Sources */ = {isa = PBXBuildFile; fileRef = 14CAD63C8FF2309973B60951 /* tables_other.c */; };
+		3E6050657DF1302E647A0840 /* quant_LTP_gains.c in Sources */ = {isa = PBXBuildFile; fileRef = C3DEC4F7C5022AC671E950F1 /* quant_LTP_gains.c */; };
+		3ED04221F65952F5CBA13068 /* HostLanServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFAF0FEA65D9022C08D9B602 /* HostLanServer.swift */; };
+		402688A87D4E6F38A4E74D48 /* NLSF2A.c in Sources */ = {isa = PBXBuildFile; fileRef = C50E16AB56FD74F61AB299C0 /* NLSF2A.c */; };
+		40403C20A23654F471D9633F /* rate.c in Sources */ = {isa = PBXBuildFile; fileRef = E1D566A9AE0D264053C04CE7 /* rate.c */; };
+		40A36405378BE9AAFC293562 /* HostStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588F656D32E603919ED9620D /* HostStore.swift */; };
+		40E2CDBCADA0CF32F244DD46 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18DE5E93A7154284C674CB25 /* AppDelegate.swift */; };
+		41DE88977D25747948E66311 /* encode_indices.c in Sources */ = {isa = PBXBuildFile; fileRef = 9961668A1CDE8EB1210050F9 /* encode_indices.c */; };
+		43C0100CFEC0F538D9C7CAA8 /* resampler_rom.c in Sources */ = {isa = PBXBuildFile; fileRef = 5D8FA1D309A9078C3D24D565 /* resampler_rom.c */; };
+		443A0313EDE36303BF0F80D0 /* find_pred_coefs_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 15FA2C397E83ADAE3B6D0F47 /* find_pred_coefs_FLP.c */; };
+		471B341777A3223CA20C1688 /* HostCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70CAED162F6C42CB84FDDD6 /* HostCrypto.swift */; };
+		471CA315F72374E0E4C5F8A0 /* ecintrin.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = BAEFE2A36D72792E208355CE /* ecintrin.h */; };
+		471DA746ADD5390CD55DD52C /* opus_multistream.c in Sources */ = {isa = PBXBuildFile; fileRef = 4D1762EBD10E58B31A340156 /* opus_multistream.c */; };
+		4826D5FC25F676726B8A3B58 /* os_support.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = CFB87AC708992E0FAA65EDB4 /* os_support.h */; };
+		484A8973461F9348BF8CFE07 /* main_FLP.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = F34B58150F341B9DCE266D54 /* main_FLP.h */; };
+		4859834408D9081C9304A05F /* decode_frame.c in Sources */ = {isa = PBXBuildFile; fileRef = D90085E7E1B5960AF74A150A /* decode_frame.c */; };
+		4A587A158E7C19FAABB9CD5E /* MacroCount.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = CBBAA31643F44A590CE503AE /* MacroCount.h */; };
+		4AEBA9F96E28A3497BB4CD9D /* NLSF_del_dec_quant.c in Sources */ = {isa = PBXBuildFile; fileRef = 1706BED818BFC28A194BC569 /* NLSF_del_dec_quant.c */; };
+		4CA5C6C1EB4340752B08C1C4 /* PLC.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 378621AAFEB0815E9C4FCFD0 /* PLC.h */; };
+		518C34E705577D1F8DFF0EB7 /* SigProc_FIX.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = EC44C449947497ABAF0A091A /* SigProc_FIX.h */; };
+		519D79AADFB1CDAA9B4361BC /* kiss_fft.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 048F76990E4FA3F6D238625F /* kiss_fft.h */; };
+		56088CC2C66FDD40A40D1B73 /* SimTelemetryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2533A6CD9EA32BB9E4F8E1E7 /* SimTelemetryViewController.swift */; };
+		57D0BCAB451954E201FABF81 /* tables_LTP.c in Sources */ = {isa = PBXBuildFile; fileRef = E29C63A0BE7844B25693FCF8 /* tables_LTP.c */; };
+		5B0AB8F1A924CF825C9FA8F6 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 64DBD7A775ED43DB38792A08 /* Security.framework */; };
+		5B3E6553583C234497FEBF8A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1F9B04968ABE01853B015758 /* Assets.xcassets */; };
+		5C054F9A937CFEF2F513ED3B /* HomePairingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22181FAC44C51C2BE2744266 /* HomePairingViewController.swift */; };
+		5DAD6E43025E793D0CCEFA0F /* sort.c in Sources */ = {isa = PBXBuildFile; fileRef = 77AC36F5C5BC7C15814604E7 /* sort.c */; };
+		5DDBDF8ABFA854DD85C879D4 /* main.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 5EEA1CDF62B570B861F22B56 /* main.h */; };
+		5E9FA0B09077D3BDE8D8B88B /* Inlines.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D08A103E02B83CADC7F6E0F4 /* Inlines.h */; };
+		6150A7FF4C031C12FED41962 /* process_gains_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = B00597596D2F1C319D5BB010 /* process_gains_FLP.c */; };
+		63601DC48346D48BB743F17A /* HostMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90DE874DA91B664C5C874C3 /* HostMessages.swift */; };
+		656AB0B574E9136E8C471F26 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB18E5F629129ADE5CCD3ED7 /* AVFoundation.framework */; };
+		66781003B6D41320E2BBD04B /* dec_API.c in Sources */ = {isa = PBXBuildFile; fileRef = D36E7D75E950F57DC4B21279 /* dec_API.c */; };
+		671360F97706941CECB273A6 /* LPC_inv_pred_gain.c in Sources */ = {isa = PBXBuildFile; fileRef = 3631A75EFC200D7018ADBCE7 /* LPC_inv_pred_gain.c */; };
+		67944BB572254D0EDEFFA7F1 /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 213039B39D83AA8DC4D2398F /* CoreBluetooth.framework */; };
+		67B9FA7A1AA527CB72F19C14 /* VAD.c in Sources */ = {isa = PBXBuildFile; fileRef = 9337292AB7E41B0CA313B080 /* VAD.c */; };
+		68AA780F87BE9B6E7FD76BE5 /* HomePairingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22181FAC44C51C2BE2744266 /* HomePairingViewController.swift */; };
+		6939F568748A9C133DE5E061 /* resampler_down2_3.c in Sources */ = {isa = PBXBuildFile; fileRef = 4151E81DAB2EC68FAE490E66 /* resampler_down2_3.c */; };
+		6AE7CC616A8422349ADEFA55 /* cpu_support.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 0B2BD7880D4C53AC556CA47E /* cpu_support.h */; };
+		6BF8E08390E2B1116D4CDF62 /* HostContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCD56E3E04CCA051C31993A /* HostContacts.swift */; };
+		6D3AC8F62D20EEC2E4AC88BB /* decode_pulses.c in Sources */ = {isa = PBXBuildFile; fileRef = 71EC2D24DF427165BB3E2F5D /* decode_pulses.c */; };
+		6E98B1067D77B94A761235F0 /* celt_encoder.c in Sources */ = {isa = PBXBuildFile; fileRef = D2BA7C055DF8A73CBF86469F /* celt_encoder.c */; };
+		70821FCD8C8166434DE9A643 /* opus_decoder.c in Sources */ = {isa = PBXBuildFile; fileRef = 28C8A6200EF19C2F100233B0 /* opus_decoder.c */; };
+		7159D6DD239F119B411F8A88 /* tables.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = F999D2E3FA933E629C89B6B2 /* tables.h */; };
+		71FFD03DA3F26F4B102A5CB6 /* CNG.c in Sources */ = {isa = PBXBuildFile; fileRef = 7BCC5DCD00A897C3B67163E1 /* CNG.c */; };
+		72CB3A3DF5A81E6CC064C510 /* laplace.c in Sources */ = {isa = PBXBuildFile; fileRef = 630C10A8294D2727D91FD740 /* laplace.c */; };
+		739F895CD22998375922A26E /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 7F71647D1C5A0452DE7455F7 /* LaunchScreen.storyboard */; };
+		73AF560972B607CD98D74BA0 /* k2a_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 1CA08AD5895D30679CC135BA /* k2a_FLP.c */; };
+		7411855669C0468CA8C3A95F /* HostMessagingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B56A8819903DF8F94ECA42 /* HostMessagingBridge.swift */; };
+		74121CDC75C3F7F771065108 /* _kiss_fft_guts.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 75A05A5DCB45698316FE387F /* _kiss_fft_guts.h */; };
+		74414997E0D2D1A55157A9F4 /* init_encoder.c in Sources */ = {isa = PBXBuildFile; fileRef = 324F8C417DDFE5F67C7A4888 /* init_encoder.c */; };
+		74914E68937895378644D126 /* mapping_matrix.c in Sources */ = {isa = PBXBuildFile; fileRef = 3ED494E99155D50C739A3AA8 /* mapping_matrix.c */; };
+		7542100A30E897BD772C8EAD /* table_LSF_cos.c in Sources */ = {isa = PBXBuildFile; fileRef = E4264DA9D5C3AC7E31983ADD /* table_LSF_cos.c */; };
+		75717CC21F0EFE2FBDE7E9B3 /* bwexpander.c in Sources */ = {isa = PBXBuildFile; fileRef = 50804285627CA31CAD85D010 /* bwexpander.c */; };
+		76A05A67613160454D91B96D /* scale_vector_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = B558DA5E09B23E4941AEDF70 /* scale_vector_FLP.c */; };
+		76F337AF0BF619397682A638 /* opus_custom.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 96F6AC8890423123AD1C4E01 /* opus_custom.h */; };
+		7733C1CDC146C126C5A4EEF3 /* HostSimTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B17A095B9E9AAD2EAAC82A0 /* HostSimTelemetry.swift */; };
+		78A8100D8B98DCF6EF70DB79 /* analysis.c in Sources */ = {isa = PBXBuildFile; fileRef = 957239EBF8D32E6283CECB5E /* analysis.c */; };
+		7A7457A3134F9061FBD1A7A9 /* ana_filt_bank_1.c in Sources */ = {isa = PBXBuildFile; fileRef = 1EE795BFA64A1DCB1403CE24 /* ana_filt_bank_1.c */; };
+		7A934A0AAEE4A9029F2A9789 /* opus_multistream_decoder.c in Sources */ = {isa = PBXBuildFile; fileRef = 11E08EF2EE7E1ACA394306F3 /* opus_multistream_decoder.c */; };
+		7BA88591FD8C5A39A4BB8C6D /* pitch_est_defines.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 922E500BDB971B05E4CB3430 /* pitch_est_defines.h */; };
+		7C0E0972593098A503E415A0 /* shell_coder.c in Sources */ = {isa = PBXBuildFile; fileRef = 3137128EC38DC42C9A68D2B2 /* shell_coder.c */; };
+		7C350681637095236A6B1834 /* extensions.c in Sources */ = {isa = PBXBuildFile; fileRef = 95D1B8A383634C7BBC3734AB /* extensions.c */; };
+		7CEC16C4F3ACAC9E02A5028D /* energy_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 5C5923223341742F182E6F27 /* energy_FLP.c */; };
+		7D14AE40F40136678B351A54 /* opus_private.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 9D0924DA88812B18AA0E4C24 /* opus_private.h */; };
+		7F06D059C39B8172B3D21860 /* define.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = CCEA75333AF65D6DD2278B2D /* define.h */; };
+		7F1717CF73E43F181D41BF80 /* opus_projection_encoder.c in Sources */ = {isa = PBXBuildFile; fileRef = 7EB1531F25ABCCA4A3AD1469 /* opus_projection_encoder.c */; };
+		7FF62ED758C0C2B654A8DAB5 /* entenc.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 6CB16CAC005A2AB85D13DA11 /* entenc.h */; };
+		80C013463E3739BCEF7EA642 /* RootTabController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C03DF22578A1178FA188CFB /* RootTabController.swift */; };
+		81EE157AD6A23C8B1B098BD8 /* MessageUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B8A02AA603724991D122807C /* MessageUI.framework */; };
+		8216D8BDB19C819CE8B5885D /* pitch_analysis_core_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 7F13A9D3039DFE50083E6571 /* pitch_analysis_core_FLP.c */; };
+		829EF13994F1EB1CCDEDF86E /* HostHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7428F95989C7086005A931F6 /* HostHub.swift */; };
+		84C4BFEF8213B637C27D9689 /* entcode.c in Sources */ = {isa = PBXBuildFile; fileRef = 7FC6A2E6BE7698F83D3CBD2B /* entcode.c */; };
+		84EC083CAC378679BD24E50F /* sigm_Q15.c in Sources */ = {isa = PBXBuildFile; fileRef = F4D1E70947EEDB7B18183ACC /* sigm_Q15.c */; };
+		858FC5ABB06991014270F08F /* sort_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = E0B8CBDBE267C5248DE9E34C /* sort_FLP.c */; };
+		85DD4EFB507B2D58AC00271C /* HostBlePeripheral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D8D295FA5BC3B0883F31A9 /* HostBlePeripheral.swift */; };
+		866A3974E36D0B1A7953BAC9 /* kiss_fft.c in Sources */ = {isa = PBXBuildFile; fileRef = BBDF5D0F61EAB4D8D8A67D7F /* kiss_fft.c */; };
+		87C10DB6AA7760369124D98D /* HostStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588F656D32E603919ED9620D /* HostStore.swift */; };
+		8A37A7500E799B6587463C53 /* mlp.c in Sources */ = {isa = PBXBuildFile; fileRef = 9A2C9757F62E61E132EC678B /* mlp.c */; };
+		8AFAE920DBA1602555A74183 /* decode_indices.c in Sources */ = {isa = PBXBuildFile; fileRef = EA125A934178D61329B5AEF4 /* decode_indices.c */; };
+		8BBB9EBBD317B5E5014BE1EF /* opus_multistream_encoder.c in Sources */ = {isa = PBXBuildFile; fileRef = DC3DBF74A959D5113A94C3FD /* opus_multistream_encoder.c */; };
+		8D8CFB05B01ADCAF142E135A /* modes.c in Sources */ = {isa = PBXBuildFile; fileRef = 56FC9B0FA82A883DEE516B04 /* modes.c */; };
+		8F95E0188573F4152D98E52D /* entenc.c in Sources */ = {isa = PBXBuildFile; fileRef = 12C5ABBBA743309AA997FFED /* entenc.c */; };
+		917DD8EB5B6E6EB1FA290102 /* LTP_scale_ctrl_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 1C16937C64C145B26D85E7D6 /* LTP_scale_ctrl_FLP.c */; };
+		937E2568090930F38FAE1638 /* tuning_parameters.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 11D5E2EBF5D93A0496B0EB51 /* tuning_parameters.h */; };
+		943267C1CE7690E15F1C5004 /* laplace.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 684DFD4FB8DE74A1ACC90E78 /* laplace.h */; };
+		96511DC49796A2650945E184 /* resampler_rom.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 4938D17F35D0237B0380BB6B /* resampler_rom.h */; };
+		970EE895B5192ABB3D958B7A /* stereo_quant_pred.c in Sources */ = {isa = PBXBuildFile; fileRef = 89AE4BB4921CF6D7F5376F88 /* stereo_quant_pred.c */; };
+		98244DA7E36C1F301B8BB685 /* vq.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 109EE8676F2A3317639EDD71 /* vq.h */; };
+		991223E4AD569EE58D5C41EE /* copus_shim.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 99E49603DA27AF8461A66086 /* copus_shim.h */; };
+		992C1C54BE51C3EAEB90FFCF /* biquad_alt.c in Sources */ = {isa = PBXBuildFile; fileRef = CAD9BB2D9AA8CDDCA6F9F85C /* biquad_alt.c */; };
+		9958B19F1EA68C887C8F0D80 /* static_modes_fixed.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = CDA611A85F27A2363B6FE5B0 /* static_modes_fixed.h */; };
+		9B0BC5364EBE7E8D6B79B92E /* stereo_LR_to_MS.c in Sources */ = {isa = PBXBuildFile; fileRef = 4D0D299196ADC2E499882119 /* stereo_LR_to_MS.c */; };
+		9B9EA1EEE775BC137E67823F /* Contacts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3244EC068CE712C3C2157D80 /* Contacts.framework */; };
+		9BA4839B9ABB9AABD0B73341 /* PocketAwakeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470C91D8580F516FE701260C /* PocketAwakeViewController.swift */; };
+		9C9EBA75D1D786F5C6BC8515 /* MessageUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B8A02AA603724991D122807C /* MessageUI.framework */; };
+		9CEE3F3AE5B1F351360F3277 /* HostCallBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1F656D20585F4734944D2D /* HostCallBridge.swift */; };
+		9DE1F4584DB90125522DA64C /* HostSimTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B17A095B9E9AAD2EAAC82A0 /* HostSimTelemetry.swift */; };
+		9E0362E2AB0D1118B40B449D /* fixed_generic.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = DC6A7AE895788DE386C73A21 /* fixed_generic.h */; };
+		9E8AB3D2359D00D14C3C86D2 /* HostTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F4CA23E689A43C4AE3EBE35 /* HostTheme.swift */; };
+		9ED24A29F5FA8FA0D10C3D07 /* decoder_set_fs.c in Sources */ = {isa = PBXBuildFile; fileRef = 5B908DF6F993CA25D4678AD9 /* decoder_set_fs.c */; };
+		9F15C2740D8385F388FA0167 /* resampler_private_up2_HQ.c in Sources */ = {isa = PBXBuildFile; fileRef = B25790590B3D269361466A58 /* resampler_private_up2_HQ.c */; };
+		9FB5D11B5F2ED1023282814F /* mathops.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 9694CF51A4DF7DE4DFD3A070 /* mathops.h */; };
+		A00036D06FCA5E26263C6A53 /* inner_product_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 6F7A748C63980B78F558F2A4 /* inner_product_FLP.c */; };
+		A0C3678641406A1A2D6E2926 /* NLSF_VQ.c in Sources */ = {isa = PBXBuildFile; fileRef = 46BFEBA809FEC9596E8B0337 /* NLSF_VQ.c */; };
+		A19CF1617C6E7171548B6DCF /* SimTelemetryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2533A6CD9EA32BB9E4F8E1E7 /* SimTelemetryViewController.swift */; };
+		A2259D8798372E86F4D88357 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B5D57D425D1B38214A659F6 /* AppIntents.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		A2A1BCCFBA9A80DE9CB671E1 /* LPC_inv_pred_gain_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = D2DCCBF24830377C9D5D6265 /* LPC_inv_pred_gain_FLP.c */; };
+		A2BFB3539E218DB5DCCE90BB /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 213039B39D83AA8DC4D2398F /* CoreBluetooth.framework */; };
+		A3666674E66948F4A58574FB /* macros.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 94515CB85A5ABD245029F9B1 /* macros.h */; };
+		A3C56B86E532FB2F51FF8DC1 /* debug.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = E9609196F5EEB7A164908C81 /* debug.h */; };
+		A653C7F64EA4AF3E59C0FB8E /* resampler_structs.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 9BA66A8F00A3DDE2EF4CE33B /* resampler_structs.h */; };
+		A6BAA7041DA740ED36F772B8 /* wrappers_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = A7E13B5058863272727FFD0F /* wrappers_FLP.c */; };
+		A771F7D3293E87966B589706 /* entdec.c in Sources */ = {isa = PBXBuildFile; fileRef = D1B2EBB22D11086A0F42D0A4 /* entdec.c */; };
+		A85E383B585B9821D1A050AC /* celt_decoder.c in Sources */ = {isa = PBXBuildFile; fileRef = 214C0DDB03DB63A81DF83077 /* celt_decoder.c */; };
+		AA8B604B5AF77995624EE617 /* NLSF_VQ_weights_laroia.c in Sources */ = {isa = PBXBuildFile; fileRef = CBEE90969BF18E35D635F4AC /* NLSF_VQ_weights_laroia.c */; };
+		AC0EC6574762D1889565C855 /* opus.c in Sources */ = {isa = PBXBuildFile; fileRef = 495EBAB328E01937E7DACDE5 /* opus.c */; };
+		AC163887AB9DC1B7C2C5FC9E /* cwrs.c in Sources */ = {isa = PBXBuildFile; fileRef = 494E545A4B5F1756EE95BD97 /* cwrs.c */; };
+		ACA65170AC4DB90FBB7A63E1 /* VQ_WMat_EC.c in Sources */ = {isa = PBXBuildFile; fileRef = CC354D89B3FFD6108C479583 /* VQ_WMat_EC.c */; };
+		ACD56C5C6B5556317B5F3374 /* mathops.c in Sources */ = {isa = PBXBuildFile; fileRef = D9570F4376073EC241319337 /* mathops.c */; };
+		ADB217BD4D4DDF3F4A68DC99 /* structs.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = DD2898938CC5A7BE8ED377C6 /* structs.h */; };
+		AE38C2830CCCB43E226613F0 /* find_LTP_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 25235F99A7D37F1D1E4AF399 /* find_LTP_FLP.c */; };
+		AE8836FD8F2CEA08BC6E3CFF /* pitch.c in Sources */ = {isa = PBXBuildFile; fileRef = 885969B5ABC30AFE81078C43 /* pitch.c */; };
+		AEE9D25F587B7273FA49B648 /* check_control_input.c in Sources */ = {isa = PBXBuildFile; fileRef = A9F58C7D4B2B863903CC3958 /* check_control_input.c */; };
+		AF3765E83791628475831A57 /* API.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3C4D12EA172F931250B70A51 /* API.h */; };
+		B27FBF11BEB510A0257650EA /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 64DBD7A775ED43DB38792A08 /* Security.framework */; };
+		B3B6F3A90B6EB588C15FA62D /* HostOpus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81034C6A57F49239E11BA49A /* HostOpus.swift */; };
+		B53A1421272077AF62D37F1A /* TetherHostShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D3D91A693D7A037EAC2461BA /* TetherHostShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B7891EC8065D7070F4B2A88A /* HostOpus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81034C6A57F49239E11BA49A /* HostOpus.swift */; };
+		B7917A946B9E2950F78E71DB /* NLSF_stabilize.c in Sources */ = {isa = PBXBuildFile; fileRef = 64CC207B78A7878B5685432C /* NLSF_stabilize.c */; };
+		B85D2FEF142A812D406EEBB3 /* NLSF_unpack.c in Sources */ = {isa = PBXBuildFile; fileRef = 2E490B6434000BE6B6D8C97D /* NLSF_unpack.c */; };
+		B8D3060196A3F1599C588AAA /* mlp_data.c in Sources */ = {isa = PBXBuildFile; fileRef = A816BE0E5BBC58C06B182E35 /* mlp_data.c */; };
+		B9287B73494E354B1AC23F6A /* float_cast.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3D33EB8D3E9B2ABB249683B7 /* float_cast.h */; };
+		B93DBE88351CB6FCDEA3B939 /* entdec.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D483109D03A96BC1675008E2 /* entdec.h */; };
+		B969CE711B390D28171B9683 /* HostHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7428F95989C7086005A931F6 /* HostHub.swift */; };
+		B986CA6248092BAB393A9E98 /* bands.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 7A9D4C9E38EE60AC1AB62B55 /* bands.h */; };
+		BD065F6607ED7A4A03C002A5 /* resampler_private_down_FIR.c in Sources */ = {isa = PBXBuildFile; fileRef = 10160C1FDF528C1B0FEBB10A /* resampler_private_down_FIR.c */; };
+		BD2E1C4A4F4143F0829535A2 /* HostHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = C085DAACFD89657197C95844 /* HostHandshake.swift */; };
+		BE56D7140D89154482CF07CD /* burg_modified_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = FF09BFCA3D8321877B986DF0 /* burg_modified_FLP.c */; };
+		BF6A7E5B951B19513DE32011 /* schur_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 694327C8E15263D7994F2842 /* schur_FLP.c */; };
+		BF70D0180262643B9A75DFEE /* Contacts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3244EC068CE712C3C2157D80 /* Contacts.framework */; };
+		C0258C6A262A7E1C2154062D /* HP_variable_cutoff.c in Sources */ = {isa = PBXBuildFile; fileRef = 4324986E4B1F5C57F4EE153D /* HP_variable_cutoff.c */; };
+		C059E7E15823735266E25340 /* resampler_private_IIR_FIR.c in Sources */ = {isa = PBXBuildFile; fileRef = FC12A2ADF9446F0779A5F731 /* resampler_private_IIR_FIR.c */; };
+		C115F383FA812BD7C12B7AF8 /* NSQ_del_dec.c in Sources */ = {isa = PBXBuildFile; fileRef = 6ECD6BAEEE6A06CFD2D3159E /* NSQ_del_dec.c */; };
+		C1DB762EC931AAED2650BFB6 /* mdct.c in Sources */ = {isa = PBXBuildFile; fileRef = 2BF6D9FB9BC30FDD232C2CF9 /* mdct.c */; };
+		C27B81B2501FA1937D697927 /* opus_types.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D3126EFC21133255B633F222 /* opus_types.h */; };
+		C299727C421D4927052C5B92 /* bwexpander_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = E2080C61C3B25CF27B1F6753 /* bwexpander_FLP.c */; };
+		C3C679F415F4015B9A3FA85F /* HostTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F4CA23E689A43C4AE3EBE35 /* HostTheme.swift */; };
+		C593DB500D3E93D34A93BEF4 /* warped_autocorrelation_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 796CEDE1325D4A12A232315D /* warped_autocorrelation_FLP.c */; };
+		C65330CC7306FC8BEAB00A2A /* resampler.c in Sources */ = {isa = PBXBuildFile; fileRef = F6D88AABEC4F4B94114AAB5F /* resampler.c */; };
+		C6601A7DA8950A1FFCF48AD9 /* HostCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70CAED162F6C42CB84FDDD6 /* HostCrypto.swift */; };
+		C795357E0E4419DBC80C5695 /* noise_shape_analysis_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = B1D3E6342BD4BCC9C276BAEB /* noise_shape_analysis_FLP.c */; };
+		C7965288A51CDEB847D64967 /* pitch.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = F7747A808379741BDBBFDF43 /* pitch.h */; };
+		C84755C16F88B295DCFA81DA /* PocketAwakeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470C91D8580F516FE701260C /* PocketAwakeViewController.swift */; };
+		C96355E2680DDAADFEDAD54C /* static_modes_fixed_arm_ne10.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = F425AC15DA9816EB9170D716 /* static_modes_fixed_arm_ne10.h */; };
+		C9654301A192BC825F5E618E /* RootTabController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C03DF22578A1178FA188CFB /* RootTabController.swift */; };
+		C9DEBDE61F0221A441670546 /* static_modes_float_arm_ne10.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 866E9416AD88B2C97E59BF0C /* static_modes_float_arm_ne10.h */; };
+		C9ECAAD0ECF7061A14F26D65 /* control.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 0F09596534E5424D408D18E6 /* control.h */; };
+		CA687B9D8A334E353957F0FF /* residual_energy_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 592A14EA8637A92B1FC4B1F8 /* residual_energy_FLP.c */; };
+		CB8157D106C2E7DE9197EE3C /* celt_lpc.c in Sources */ = {isa = PBXBuildFile; fileRef = B21E8094A2D8342DBDB42644 /* celt_lpc.c */; };
+		CC28123DAEA71C815E4A46B7 /* HostAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2EB59F63D0824A05810FE35 /* HostAudioEngine.swift */; };
+		CC344F21A9AF75E80CA066D9 /* HostAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2EB59F63D0824A05810FE35 /* HostAudioEngine.swift */; };
+		CC673FBA95DF8817E0DAAABD /* inner_prod_aligned.c in Sources */ = {isa = PBXBuildFile; fileRef = 5D9A450127F804696BACB3FF /* inner_prod_aligned.c */; };
+		CFB40F437BDCABADDCA0A482 /* MessageIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BDDBC82E39726C6301D107 /* MessageIntents.swift */; };
+		D18FBA7E40781FCA37FB66A5 /* decode_core.c in Sources */ = {isa = PBXBuildFile; fileRef = 22EF9ED66FEF95206BE4E3B3 /* decode_core.c */; };
+		D1E66A8C94FC5295C6D55B7C /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB18E5F629129ADE5CCD3ED7 /* AVFoundation.framework */; };
+		D361F355AD2A92137B2DEEB7 /* modes.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 83D89A7B05CD05554B3C715F /* modes.h */; };
+		D48D30EF9B35D9D7107AA9CF /* encode_frame_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = F64CD8A170D8604A43DB9AD2 /* encode_frame_FLP.c */; };
+		D4971734687C5CD398A4BA6A /* LTP_analysis_filter_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 2181D34F22E83FDB6C7AF542 /* LTP_analysis_filter_FLP.c */; };
+		D513A380E510EC4A85C58F2F /* CoreTelephony.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 37633936FCBD3DCEE9BF903D /* CoreTelephony.framework */; };
+		D6FA56295422D682B8D5DD36 /* PLC.c in Sources */ = {isa = PBXBuildFile; fileRef = 59D3150AC47684C3C209D4EB /* PLC.c */; };
+		D7803B809C2FEF4D754B6CE5 /* HostSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0087326C2BCD532A9518927 /* HostSelfTest.swift */; };
+		D803BCCFC9B46E438C594486 /* cwrs.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8972CE02A2B7FA01013BFDC9 /* cwrs.h */; };
+		DB3327301C64140F4A680FBD /* NLSF_encode.c in Sources */ = {isa = PBXBuildFile; fileRef = 3F5A7470D80B2257E0CC7470 /* NLSF_encode.c */; };
+		DB79B7534B4A3909BDF8F525 /* opus_multistream.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D518A53FD1D17376EEEEA55B /* opus_multistream.h */; };
+		DC023B81F9CA488FE805DA8A /* LP_variable_cutoff.c in Sources */ = {isa = PBXBuildFile; fileRef = 77C26CD45A184BC920321D3D /* LP_variable_cutoff.c */; };
+		DE5B569727CE4EA0DBF4087C /* MacroDebug.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = BC5BCFA6D27A8C29F0A4B19D /* MacroDebug.h */; };
+		E0B82B6F6E20B0F3FC4C06D0 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E0612523A9B28A312DE40456 /* Localizable.strings */; };
+		E163ADAD50E7DF3F39A4A11A /* enc_API.c in Sources */ = {isa = PBXBuildFile; fileRef = F047B342D1355FC548ED8737 /* enc_API.c */; };
+		E1AF81D1C852CDCB4BC13B9B /* HostBenchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07B291551E68F7257F0603A /* HostBenchmark.swift */; };
+		E46CA5627B0C59EFE5B4003C /* interpolate.c in Sources */ = {isa = PBXBuildFile; fileRef = DA89EBFC04685EE34628AD0C /* interpolate.c */; };
+		E4EB9D0C2B784AFD72DB5907 /* mlp.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3B6960DA55C81050594687A6 /* mlp.h */; };
+		E5CBF589C76334A25E7F5CA4 /* LPC_analysis_filter.c in Sources */ = {isa = PBXBuildFile; fileRef = B21C9AFC47CCA7EB8F8B823D /* LPC_analysis_filter.c */; };
+		E7078F97CC573B96A7FB3BA5 /* stereo_decode_pred.c in Sources */ = {isa = PBXBuildFile; fileRef = BEE65ED0345CA9633E9F605E /* stereo_decode_pred.c */; };
+		E77A7B4B2D38380B5E8E544C /* typedef.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3A173B3CC6F0BA9D28E0AA93 /* typedef.h */; };
+		E910FE921870D7D6FC404241 /* sum_sqr_shift.c in Sources */ = {isa = PBXBuildFile; fileRef = FC932F98674238EF7F7A4F83 /* sum_sqr_shift.c */; };
+		EA5E285E06898F484E6D4A6D /* find_pitch_lags_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 8539B61CEDD8CFC52CEB593A /* find_pitch_lags_FLP.c */; };
+		EAAC06A06B7C48D1F78C6842 /* bwexpander_32.c in Sources */ = {isa = PBXBuildFile; fileRef = E69C8CD9D2D2066A82ADBCC4 /* bwexpander_32.c */; };
+		EB09084D0AFC24FE4B30AE7E /* HostRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12FFD1D350456B1B915D1E5B /* HostRecords.swift */; };
+		EC6E4F0801A00121AEB17171 /* encode_pulses.c in Sources */ = {isa = PBXBuildFile; fileRef = F53C881C3683CE15BC187E93 /* encode_pulses.c */; };
+		EC7F26193CE9F0E63A9FA034 /* VoipCallViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 416FF976DD2212B2C817BFE6 /* VoipCallViewController.swift */; };
+		ECD2D266900ACEF355694035 /* autocorrelation_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 514E54D5F30013B0212E63A2 /* autocorrelation_FLP.c */; };
+		EED91799DA7626CBED8FBCB4 /* A2NLSF.c in Sources */ = {isa = PBXBuildFile; fileRef = 13F416C6A3C9B6E93B56FC0D /* A2NLSF.c */; };
+		EEE614636EF2B4BFFA78BF75 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E0612523A9B28A312DE40456 /* Localizable.strings */; };
+		EF0E558866820C8726C8123F /* CryptoKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7DBF79CB06D9A215190FC41 /* CryptoKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		EF94FB95F56834B4B81BCA37 /* HostRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12FFD1D350456B1B915D1E5B /* HostRecords.swift */; };
+		F13E2C3A6CA14949131D3F6E /* entcode.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = AF0456693E82FE02080CF9A5 /* entcode.h */; };
+		F17B8532C5D93160E92B2848 /* corrMatrix_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = 77E5CB9021FBBB5A23176C75 /* corrMatrix_FLP.c */; };
+		F2E4C53B860E23AAEFC0E796 /* MessageIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BDDBC82E39726C6301D107 /* MessageIntents.swift */; };
+		F2F13B7875710BC9829CABC9 /* mdct.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 7C00DD4793FAF10DF83BDBA5 /* mdct.h */; };
+		F404C005085F83FB27C3492A /* CoreTelephony.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 37633936FCBD3DCEE9BF903D /* CoreTelephony.framework */; };
+		F4180944D212F73A0D3E44C9 /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E42EA20D94379D8EA2E0DF43 /* CoreImage.framework */; };
+		F4F8D6F105121504F0ED82C2 /* tables_gain.c in Sources */ = {isa = PBXBuildFile; fileRef = 2E8D7D286C6C2B7BABFD510A /* tables_gain.c */; };
+		F54A32BC6DD05921509675E1 /* CryptoKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7DBF79CB06D9A215190FC41 /* CryptoKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		F6F1668DB97C12C88078E106 /* decode_pitch.c in Sources */ = {isa = PBXBuildFile; fileRef = 1BAFBDDA58407D3483270BF8 /* decode_pitch.c */; };
+		F75368871B89CCAED4A96D95 /* HostBlePeripheral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D8D295FA5BC3B0883F31A9 /* HostBlePeripheral.swift */; };
+		F8CFA8693B98CE96C61F638A /* NLSF_decode.c in Sources */ = {isa = PBXBuildFile; fileRef = 7217307B55BE078BAE137B9B /* NLSF_decode.c */; };
+		F9A55BC54C6EDB39D60379CB /* control_SNR.c in Sources */ = {isa = PBXBuildFile; fileRef = 07243A52C29AD522B9D56AF4 /* control_SNR.c */; };
+		FA4355337959075C9478021C /* HostBenchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07B291551E68F7257F0603A /* HostBenchmark.swift */; };
+		FAB550AE15922C6280E38A1D /* HostContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCD56E3E04CCA051C31993A /* HostContacts.swift */; };
+		FAFE89FDF27AEC5D952C3A36 /* opus_encoder.c in Sources */ = {isa = PBXBuildFile; fileRef = DE46DB46E5446EE9ABB1BB54 /* opus_encoder.c */; };
+		FB2E1AD0B9377853C2D36B1C /* stereo_encode_pred.c in Sources */ = {isa = PBXBuildFile; fileRef = B23A323A6105218A01D258FC /* stereo_encode_pred.c */; };
+		FCAB82CED0558B5670D361D2 /* HostMessagingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B56A8819903DF8F94ECA42 /* HostMessagingBridge.swift */; };
+		FD76B1AC564B86A8C4F449C7 /* ShortcutsWizardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD6CAB073079DAEB620A71A /* ShortcutsWizardViewController.swift */; };
+		FFB500982CB2652FDFD184CF /* quant_bands.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 9C7530FA570C818A25C1F64E /* quant_bands.h */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		00B08B25FD942405618FD8F9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 09007656B8424787AFE7B75E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 332BBE64BEF9EE61C04AD348;
+			remoteInfo = TetherHostShare;
+		};
+		8484341ECC8F8C665FDCECF8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 09007656B8424787AFE7B75E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB47303A86FFB098F08CDF96;
+			remoteInfo = COpus;
+		};
+		865926DFE4FBA6349278C455 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 09007656B8424787AFE7B75E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB47303A86FFB098F08CDF96;
+			remoteInfo = COpus;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D07F19ADE0F5538F991C8DF1 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "include/$(PRODUCT_NAME)";
+			dstSubfolderSpec = 16;
+			files = (
+				AF3765E83791628475831A57 /* API.h in CopyFiles */,
+				5E9FA0B09077D3BDE8D8B88B /* Inlines.h in CopyFiles */,
+				4A587A158E7C19FAABB9CD5E /* MacroCount.h in CopyFiles */,
+				DE5B569727CE4EA0DBF4087C /* MacroDebug.h in CopyFiles */,
+				0CBC7D236B173E806D2359CA /* NSQ.h in CopyFiles */,
+				4CA5C6C1EB4340752B08C1C4 /* PLC.h in CopyFiles */,
+				518C34E705577D1F8DFF0EB7 /* SigProc_FIX.h in CopyFiles */,
+				2867735E96612C7E2B8ADC0D /* SigProc_FLP.h in CopyFiles */,
+				74121CDC75C3F7F771065108 /* _kiss_fft_guts.h in CopyFiles */,
+				027F3BA80087052EAA6D1812 /* analysis.h in CopyFiles */,
+				1878D75C2C024183C5360932 /* arch.h in CopyFiles */,
+				B986CA6248092BAB393A9E98 /* bands.h in CopyFiles */,
+				277B743591E5AD56F1D45EA9 /* celt.h in CopyFiles */,
+				30FDD8492FBA64E3559967D8 /* celt_lpc.h in CopyFiles */,
+				C9ECAAD0ECF7061A14F26D65 /* control.h in CopyFiles */,
+				991223E4AD569EE58D5C41EE /* copus_shim.h in CopyFiles */,
+				6AE7CC616A8422349ADEFA55 /* cpu_support.h in CopyFiles */,
+				D803BCCFC9B46E438C594486 /* cwrs.h in CopyFiles */,
+				A3C56B86E532FB2F51FF8DC1 /* debug.h in CopyFiles */,
+				7F06D059C39B8172B3D21860 /* define.h in CopyFiles */,
+				471CA315F72374E0E4C5F8A0 /* ecintrin.h in CopyFiles */,
+				F13E2C3A6CA14949131D3F6E /* entcode.h in CopyFiles */,
+				B93DBE88351CB6FCDEA3B939 /* entdec.h in CopyFiles */,
+				7FF62ED758C0C2B654A8DAB5 /* entenc.h in CopyFiles */,
+				0C1D4742D8D2C805029E20EB /* errors.h in CopyFiles */,
+				286A301BEE1A11DF7A5224AA /* fixed_debug.h in CopyFiles */,
+				9E0362E2AB0D1118B40B449D /* fixed_generic.h in CopyFiles */,
+				B9287B73494E354B1AC23F6A /* float_cast.h in CopyFiles */,
+				519D79AADFB1CDAA9B4361BC /* kiss_fft.h in CopyFiles */,
+				943267C1CE7690E15F1C5004 /* laplace.h in CopyFiles */,
+				A3666674E66948F4A58574FB /* macros.h in CopyFiles */,
+				5DDBDF8ABFA854DD85C879D4 /* main.h in CopyFiles */,
+				484A8973461F9348BF8CFE07 /* main_FLP.h in CopyFiles */,
+				03BC26676FE150B40423F3EC /* mapping_matrix.h in CopyFiles */,
+				9FB5D11B5F2ED1023282814F /* mathops.h in CopyFiles */,
+				F2F13B7875710BC9829CABC9 /* mdct.h in CopyFiles */,
+				01900DB8B794F8661C09D6E4 /* mfrngcod.h in CopyFiles */,
+				E4EB9D0C2B784AFD72DB5907 /* mlp.h in CopyFiles */,
+				D361F355AD2A92137B2DEEB7 /* modes.h in CopyFiles */,
+				0B7947C8499DC79E4EAF7825 /* opus.h in CopyFiles */,
+				76F337AF0BF619397682A638 /* opus_custom.h in CopyFiles */,
+				0E924F130C6515108DA5FADB /* opus_defines.h in CopyFiles */,
+				DB79B7534B4A3909BDF8F525 /* opus_multistream.h in CopyFiles */,
+				7D14AE40F40136678B351A54 /* opus_private.h in CopyFiles */,
+				32A624E58A856D14F9620C65 /* opus_projection.h in CopyFiles */,
+				C27B81B2501FA1937D697927 /* opus_types.h in CopyFiles */,
+				4826D5FC25F676726B8A3B58 /* os_support.h in CopyFiles */,
+				C7965288A51CDEB847D64967 /* pitch.h in CopyFiles */,
+				7BA88591FD8C5A39A4BB8C6D /* pitch_est_defines.h in CopyFiles */,
+				FFB500982CB2652FDFD184CF /* quant_bands.h in CopyFiles */,
+				1E0F7AC1A915C54DD040DF93 /* rate.h in CopyFiles */,
+				21BA924A3448A4C5D9A05361 /* resampler_private.h in CopyFiles */,
+				96511DC49796A2650945E184 /* resampler_rom.h in CopyFiles */,
+				A653C7F64EA4AF3E59C0FB8E /* resampler_structs.h in CopyFiles */,
+				2C3D5EF8EC7066382C2B524A /* stack_alloc.h in CopyFiles */,
+				9958B19F1EA68C887C8F0D80 /* static_modes_fixed.h in CopyFiles */,
+				C96355E2680DDAADFEDAD54C /* static_modes_fixed_arm_ne10.h in CopyFiles */,
+				08695EB282EF5E9129F1F043 /* static_modes_float.h in CopyFiles */,
+				C9DEBDE61F0221A441670546 /* static_modes_float_arm_ne10.h in CopyFiles */,
+				ADB217BD4D4DDF3F4A68DC99 /* structs.h in CopyFiles */,
+				2124C5A99A860E3D0EAFC179 /* structs_FLP.h in CopyFiles */,
+				7159D6DD239F119B411F8A88 /* tables.h in CopyFiles */,
+				937E2568090930F38FAE1638 /* tuning_parameters.h in CopyFiles */,
+				E77A7B4B2D38380B5E8E544C /* typedef.h in CopyFiles */,
+				98244DA7E36C1F301B8BB685 /* vq.h in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EA68233A302B7CEB19BE0F7E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B53A1421272077AF62D37F1A /* TetherHostShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TetherHost.xcconfig; sourceTree = "<group>"; };
+		037ED1D2E055EFC06D5D6665 /* LPC_analysis_filter_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LPC_analysis_filter_FLP.c; sourceTree = "<group>"; };
+		048F76990E4FA3F6D238625F /* kiss_fft.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = kiss_fft.h; sourceTree = "<group>"; };
+		0598DB512F6C562291FA9028 /* code_signs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = code_signs.c; sourceTree = "<group>"; };
+		06FB7A4ABA43AD410BCE38D3 /* errors.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = errors.h; sourceTree = "<group>"; };
+		07243A52C29AD522B9D56AF4 /* control_SNR.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = control_SNR.c; sourceTree = "<group>"; };
+		09C197C8278174B8B295D616 /* mfrngcod.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mfrngcod.h; sourceTree = "<group>"; };
+		0B2BD7880D4C53AC556CA47E /* cpu_support.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = cpu_support.h; sourceTree = "<group>"; };
+		0F09596534E5424D408D18E6 /* control.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = control.h; sourceTree = "<group>"; };
+		0F2D86C7169127D5F5ADF82D /* apply_sine_window_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = apply_sine_window_FLP.c; sourceTree = "<group>"; };
+		10160C1FDF528C1B0FEBB10A /* resampler_private_down_FIR.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_private_down_FIR.c; sourceTree = "<group>"; };
+		109EE8676F2A3317639EDD71 /* vq.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = vq.h; sourceTree = "<group>"; };
+		11D5E2EBF5D93A0496B0EB51 /* tuning_parameters.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tuning_parameters.h; sourceTree = "<group>"; };
+		11E08EF2EE7E1ACA394306F3 /* opus_multistream_decoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_multistream_decoder.c; sourceTree = "<group>"; };
+		12C5ABBBA743309AA997FFED /* entenc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = entenc.c; sourceTree = "<group>"; };
+		12FFD1D350456B1B915D1E5B /* HostRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRecords.swift; sourceTree = "<group>"; };
+		13F416C6A3C9B6E93B56FC0D /* A2NLSF.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = A2NLSF.c; sourceTree = "<group>"; };
+		14CAD63C8FF2309973B60951 /* tables_other.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_other.c; sourceTree = "<group>"; };
+		15FA2C397E83ADAE3B6D0F47 /* find_pred_coefs_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = find_pred_coefs_FLP.c; sourceTree = "<group>"; };
+		16CFF8C0DD9DC5586CFF6A58 /* fa */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fa; path = fa.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		1706BED818BFC28A194BC569 /* NLSF_del_dec_quant.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_del_dec_quant.c; sourceTree = "<group>"; };
+		189964D8DE9210FCA000CC4D /* quant_bands.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = quant_bands.c; sourceTree = "<group>"; };
+		18DE5E93A7154284C674CB25 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		1BAFBDDA58407D3483270BF8 /* decode_pitch.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decode_pitch.c; sourceTree = "<group>"; };
+		1BCBEFFD5860C2022D3F620F /* opus_defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus_defines.h; sourceTree = "<group>"; };
+		1C16937C64C145B26D85E7D6 /* LTP_scale_ctrl_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LTP_scale_ctrl_FLP.c; sourceTree = "<group>"; };
+		1C3242BCD6FD0E9372F33BD4 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		1CA08AD5895D30679CC135BA /* k2a_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = k2a_FLP.c; sourceTree = "<group>"; };
+		1EE795BFA64A1DCB1403CE24 /* ana_filt_bank_1.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ana_filt_bank_1.c; sourceTree = "<group>"; };
+		1F9B04968ABE01853B015758 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2111CF2A7A1C1A9C3002221B /* tables_pitch_lag.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_pitch_lag.c; sourceTree = "<group>"; };
+		213039B39D83AA8DC4D2398F /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
+		214C0DDB03DB63A81DF83077 /* celt_decoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = celt_decoder.c; sourceTree = "<group>"; };
+		2181D34F22E83FDB6C7AF542 /* LTP_analysis_filter_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LTP_analysis_filter_FLP.c; sourceTree = "<group>"; };
+		22181FAC44C51C2BE2744266 /* HomePairingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePairingViewController.swift; sourceTree = "<group>"; };
+		22EF9ED66FEF95206BE4E3B3 /* decode_core.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decode_core.c; sourceTree = "<group>"; };
+		25235F99A7D37F1D1E4AF399 /* find_LTP_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = find_LTP_FLP.c; sourceTree = "<group>"; };
+		2533A6CD9EA32BB9E4F8E1E7 /* SimTelemetryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimTelemetryViewController.swift; sourceTree = "<group>"; };
+		25BDDBC82E39726C6301D107 /* MessageIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
+		28C8A6200EF19C2F100233B0 /* opus_decoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_decoder.c; sourceTree = "<group>"; };
+		2BF6D9FB9BC30FDD232C2CF9 /* mdct.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mdct.c; sourceTree = "<group>"; };
+		2C0EF15425A8B32B14105A99 /* process_NLSFs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = process_NLSFs.c; sourceTree = "<group>"; };
+		2E490B6434000BE6B6D8C97D /* NLSF_unpack.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_unpack.c; sourceTree = "<group>"; };
+		2E8D7D286C6C2B7BABFD510A /* tables_gain.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_gain.c; sourceTree = "<group>"; };
+		3137128EC38DC42C9A68D2B2 /* shell_coder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = shell_coder.c; sourceTree = "<group>"; };
+		3244EC068CE712C3C2157D80 /* Contacts.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Contacts.framework; path = System/Library/Frameworks/Contacts.framework; sourceTree = SDKROOT; };
+		324F8C417DDFE5F67C7A4888 /* init_encoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = init_encoder.c; sourceTree = "<group>"; };
+		33FAF7971B9AE047083AB1ED /* fa */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fa; path = fa.lproj/Localizable.strings; sourceTree = "<group>"; };
+		3631A75EFC200D7018ADBCE7 /* LPC_inv_pred_gain.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LPC_inv_pred_gain.c; sourceTree = "<group>"; };
+		37633936FCBD3DCEE9BF903D /* CoreTelephony.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreTelephony.framework; path = System/Library/Frameworks/CoreTelephony.framework; sourceTree = SDKROOT; };
+		378621AAFEB0815E9C4FCFD0 /* PLC.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLC.h; sourceTree = "<group>"; };
+		3A173B3CC6F0BA9D28E0AA93 /* typedef.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = typedef.h; sourceTree = "<group>"; };
+		3B6960DA55C81050594687A6 /* mlp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mlp.h; sourceTree = "<group>"; };
+		3C4D12EA172F931250B70A51 /* API.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = API.h; sourceTree = "<group>"; };
+		3D3263566D27E106294EE523 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		3D33EB8D3E9B2ABB249683B7 /* float_cast.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = float_cast.h; sourceTree = "<group>"; };
+		3E43DEE3D448749CAC6273B0 /* resampler_private_AR2.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_private_AR2.c; sourceTree = "<group>"; };
+		3ED494E99155D50C739A3AA8 /* mapping_matrix.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mapping_matrix.c; sourceTree = "<group>"; };
+		3F1F656D20585F4734944D2D /* HostCallBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCallBridge.swift; sourceTree = "<group>"; };
+		3F4CA23E689A43C4AE3EBE35 /* HostTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostTheme.swift; sourceTree = "<group>"; };
+		3F5A7470D80B2257E0CC7470 /* NLSF_encode.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_encode.c; sourceTree = "<group>"; };
+		4151E81DAB2EC68FAE490E66 /* resampler_down2_3.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_down2_3.c; sourceTree = "<group>"; };
+		416FF976DD2212B2C817BFE6 /* VoipCallViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoipCallViewController.swift; sourceTree = "<group>"; };
+		4324986E4B1F5C57F4EE153D /* HP_variable_cutoff.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = HP_variable_cutoff.c; sourceTree = "<group>"; };
+		46BFEBA809FEC9596E8B0337 /* NLSF_VQ.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_VQ.c; sourceTree = "<group>"; };
+		470C91D8580F516FE701260C /* PocketAwakeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketAwakeViewController.swift; sourceTree = "<group>"; };
+		472D2C32B96013BF113CAF9C /* vq.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = vq.c; sourceTree = "<group>"; };
+		4938D17F35D0237B0380BB6B /* resampler_rom.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = resampler_rom.h; sourceTree = "<group>"; };
+		494E545A4B5F1756EE95BD97 /* cwrs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cwrs.c; sourceTree = "<group>"; };
+		495EBAB328E01937E7DACDE5 /* opus.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus.c; sourceTree = "<group>"; };
+		4CD6CAB073079DAEB620A71A /* ShortcutsWizardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsWizardViewController.swift; sourceTree = "<group>"; };
+		4D0D299196ADC2E499882119 /* stereo_LR_to_MS.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stereo_LR_to_MS.c; sourceTree = "<group>"; };
+		4D1762EBD10E58B31A340156 /* opus_multistream.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_multistream.c; sourceTree = "<group>"; };
+		4D36C8702E8B56319569D99D /* debug.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = debug.c; sourceTree = "<group>"; };
+		50804285627CA31CAD85D010 /* bwexpander.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bwexpander.c; sourceTree = "<group>"; };
+		514E54D5F30013B0212E63A2 /* autocorrelation_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = autocorrelation_FLP.c; sourceTree = "<group>"; };
+		56FC9B0FA82A883DEE516B04 /* modes.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = modes.c; sourceTree = "<group>"; };
+		588F656D32E603919ED9620D /* HostStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostStore.swift; sourceTree = "<group>"; };
+		592A14EA8637A92B1FC4B1F8 /* residual_energy_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = residual_energy_FLP.c; sourceTree = "<group>"; };
+		59D3150AC47684C3C209D4EB /* PLC.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = PLC.c; sourceTree = "<group>"; };
+		5B908DF6F993CA25D4678AD9 /* decoder_set_fs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decoder_set_fs.c; sourceTree = "<group>"; };
+		5C5923223341742F182E6F27 /* energy_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = energy_FLP.c; sourceTree = "<group>"; };
+		5D8FA1D309A9078C3D24D565 /* resampler_rom.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_rom.c; sourceTree = "<group>"; };
+		5D9A450127F804696BACB3FF /* inner_prod_aligned.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = inner_prod_aligned.c; sourceTree = "<group>"; };
+		5E4C77A3B58F2A8A9873412A /* fa */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fa; path = fa.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		5EEA1CDF62B570B861F22B56 /* main.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = main.h; sourceTree = "<group>"; };
+		630C10A8294D2727D91FD740 /* laplace.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = laplace.c; sourceTree = "<group>"; };
+		646646B25B96963E47D93AD7 /* tables_NLSF_CB_NB_MB.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_NLSF_CB_NB_MB.c; sourceTree = "<group>"; };
+		64CC207B78A7878B5685432C /* NLSF_stabilize.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_stabilize.c; sourceTree = "<group>"; };
+		64DBD7A775ED43DB38792A08 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		684DFD4FB8DE74A1ACC90E78 /* laplace.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = laplace.h; sourceTree = "<group>"; };
+		694327C8E15263D7994F2842 /* schur_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = schur_FLP.c; sourceTree = "<group>"; };
+		6B97D194078226F8E24B977A /* structs_FLP.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = structs_FLP.h; sourceTree = "<group>"; };
+		6CB16CAC005A2AB85D13DA11 /* entenc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = entenc.h; sourceTree = "<group>"; };
+		6D6B2F3C11C29850774DFE37 /* rate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = rate.h; sourceTree = "<group>"; };
+		6ECD6BAEEE6A06CFD2D3159E /* NSQ_del_dec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NSQ_del_dec.c; sourceTree = "<group>"; };
+		6F262EEDF11E3A19E5FC5B1C /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		6F7A748C63980B78F558F2A4 /* inner_product_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = inner_product_FLP.c; sourceTree = "<group>"; };
+		71EC2D24DF427165BB3E2F5D /* decode_pulses.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decode_pulses.c; sourceTree = "<group>"; };
+		7217307B55BE078BAE137B9B /* NLSF_decode.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_decode.c; sourceTree = "<group>"; };
+		72D8D295FA5BC3B0883F31A9 /* HostBlePeripheral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostBlePeripheral.swift; sourceTree = "<group>"; };
+		738087638F51799CC7C9CC0E /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7428F95989C7086005A931F6 /* HostHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostHub.swift; sourceTree = "<group>"; };
+		75A05A5DCB45698316FE387F /* _kiss_fft_guts.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _kiss_fft_guts.h; sourceTree = "<group>"; };
+		75A8622112045C1DC94331A4 /* stereo_MS_to_LR.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stereo_MS_to_LR.c; sourceTree = "<group>"; };
+		7623D8E5DCF005740DD9340D /* gain_quant.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = gain_quant.c; sourceTree = "<group>"; };
+		7682D017823D8A249A6BC632 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		772850F980CD87EB4BA76EE4 /* scale_copy_vector_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = scale_copy_vector_FLP.c; sourceTree = "<group>"; };
+		77AC36F5C5BC7C15814604E7 /* sort.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sort.c; sourceTree = "<group>"; };
+		77C26CD45A184BC920321D3D /* LP_variable_cutoff.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LP_variable_cutoff.c; sourceTree = "<group>"; };
+		77E5CB9021FBBB5A23176C75 /* corrMatrix_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = corrMatrix_FLP.c; sourceTree = "<group>"; };
+		78EB566F79BB8985CE5FFCB3 /* resampler_private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = resampler_private.h; sourceTree = "<group>"; };
+		79426E8A830D286A60C9DC09 /* celt_lpc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = celt_lpc.h; sourceTree = "<group>"; };
+		796CEDE1325D4A12A232315D /* warped_autocorrelation_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = warped_autocorrelation_FLP.c; sourceTree = "<group>"; };
+		7A9D4C9E38EE60AC1AB62B55 /* bands.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bands.h; sourceTree = "<group>"; };
+		7BCC5DCD00A897C3B67163E1 /* CNG.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = CNG.c; sourceTree = "<group>"; };
+		7C00DD4793FAF10DF83BDBA5 /* mdct.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mdct.h; sourceTree = "<group>"; };
+		7C03DF22578A1178FA188CFB /* RootTabController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabController.swift; sourceTree = "<group>"; };
+		7EB1531F25ABCCA4A3AD1469 /* opus_projection_encoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_projection_encoder.c; sourceTree = "<group>"; };
+		7F13A9D3039DFE50083E6571 /* pitch_analysis_core_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pitch_analysis_core_FLP.c; sourceTree = "<group>"; };
+		7F71647D1C5A0452DE7455F7 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		7FC6A2E6BE7698F83D3CBD2B /* entcode.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = entcode.c; sourceTree = "<group>"; };
+		81034C6A57F49239E11BA49A /* HostOpus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostOpus.swift; sourceTree = "<group>"; };
+		83D89A7B05CD05554B3C715F /* modes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = modes.h; sourceTree = "<group>"; };
+		84B621AD221F1DDB4BCD8795 /* analysis.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = analysis.h; sourceTree = "<group>"; };
+		8539B61CEDD8CFC52CEB593A /* find_pitch_lags_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = find_pitch_lags_FLP.c; sourceTree = "<group>"; };
+		866E9416AD88B2C97E59BF0C /* static_modes_float_arm_ne10.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = static_modes_float_arm_ne10.h; sourceTree = "<group>"; };
+		885969B5ABC30AFE81078C43 /* pitch.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pitch.c; sourceTree = "<group>"; };
+		8972CE02A2B7FA01013BFDC9 /* cwrs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = cwrs.h; sourceTree = "<group>"; };
+		89AE4BB4921CF6D7F5376F88 /* stereo_quant_pred.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stereo_quant_pred.c; sourceTree = "<group>"; };
+		8B17A095B9E9AAD2EAAC82A0 /* HostSimTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSimTelemetry.swift; sourceTree = "<group>"; };
+		8B5D57D425D1B38214A659F6 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
+		8FCD56E3E04CCA051C31993A /* HostContacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostContacts.swift; sourceTree = "<group>"; };
+		8FF1FB1FE70DF5F0643AF570 /* TetherHostSingleID.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TetherHostSingleID.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		90E83DC11BD9566F7190D55F /* opus.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus.h; sourceTree = "<group>"; };
+		922E500BDB971B05E4CB3430 /* pitch_est_defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pitch_est_defines.h; sourceTree = "<group>"; };
+		9337292AB7E41B0CA313B080 /* VAD.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VAD.c; sourceTree = "<group>"; };
+		94515CB85A5ABD245029F9B1 /* macros.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = macros.h; sourceTree = "<group>"; };
+		957239EBF8D32E6283CECB5E /* analysis.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = analysis.c; sourceTree = "<group>"; };
+		95D1B8A383634C7BBC3734AB /* extensions.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = extensions.c; sourceTree = "<group>"; };
+		9694CF51A4DF7DE4DFD3A070 /* mathops.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mathops.h; sourceTree = "<group>"; };
+		96F6AC8890423123AD1C4E01 /* opus_custom.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus_custom.h; sourceTree = "<group>"; };
+		98BE2879EC2E287A6085EBF7 /* opus_projection.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus_projection.h; sourceTree = "<group>"; };
+		9961668A1CDE8EB1210050F9 /* encode_indices.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = encode_indices.c; sourceTree = "<group>"; };
+		99E49603DA27AF8461A66086 /* copus_shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = copus_shim.h; sourceTree = "<group>"; };
+		9A2C9757F62E61E132EC678B /* mlp.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mlp.c; sourceTree = "<group>"; };
+		9BA66A8F00A3DDE2EF4CE33B /* resampler_structs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = resampler_structs.h; sourceTree = "<group>"; };
+		9C7530FA570C818A25C1F64E /* quant_bands.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = quant_bands.h; sourceTree = "<group>"; };
+		9D0924DA88812B18AA0E4C24 /* opus_private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus_private.h; sourceTree = "<group>"; };
+		9E4FF8DE1B9D3F27BE0B164D /* tables_NLSF_CB_WB.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_NLSF_CB_WB.c; sourceTree = "<group>"; };
+		9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostIdentity.swift; sourceTree = "<group>"; };
+		9EFF4FD8ADDD5E3E769DCFA1 /* decode_parameters.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decode_parameters.c; sourceTree = "<group>"; };
+		9F30961FAF76065EDBE95E40 /* NSQ.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NSQ.c; sourceTree = "<group>"; };
+		A07B291551E68F7257F0603A /* HostBenchmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostBenchmark.swift; sourceTree = "<group>"; };
+		A2225C957A61583D90340718 /* stereo_find_predictor.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stereo_find_predictor.c; sourceTree = "<group>"; };
+		A232B514DE6C0738B052253C /* find_LPC_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = find_LPC_FLP.c; sourceTree = "<group>"; };
+		A33E32712E0721A70830ADBC /* arch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = arch.h; sourceTree = "<group>"; };
+		A7E13B5058863272727FFD0F /* wrappers_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = wrappers_FLP.c; sourceTree = "<group>"; };
+		A816BE0E5BBC58C06B182E35 /* mlp_data.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mlp_data.c; sourceTree = "<group>"; };
+		A89CE79A89C5BC38251A3C12 /* tables_pulses_per_block.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_pulses_per_block.c; sourceTree = "<group>"; };
+		A9F58C7D4B2B863903CC3958 /* check_control_input.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = check_control_input.c; sourceTree = "<group>"; };
+		AE8E8C148109F1D753C584DB /* static_modes_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = static_modes_float.h; sourceTree = "<group>"; };
+		AF0456693E82FE02080CF9A5 /* entcode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = entcode.h; sourceTree = "<group>"; };
+		B00597596D2F1C319D5BB010 /* process_gains_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = process_gains_FLP.c; sourceTree = "<group>"; };
+		B1D3E6342BD4BCC9C276BAEB /* noise_shape_analysis_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = noise_shape_analysis_FLP.c; sourceTree = "<group>"; };
+		B21C9AFC47CCA7EB8F8B823D /* LPC_analysis_filter.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LPC_analysis_filter.c; sourceTree = "<group>"; };
+		B21E8094A2D8342DBDB42644 /* celt_lpc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = celt_lpc.c; sourceTree = "<group>"; };
+		B23A323A6105218A01D258FC /* stereo_encode_pred.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stereo_encode_pred.c; sourceTree = "<group>"; };
+		B25790590B3D269361466A58 /* resampler_private_up2_HQ.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_private_up2_HQ.c; sourceTree = "<group>"; };
+		B558DA5E09B23E4941AEDF70 /* scale_vector_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = scale_vector_FLP.c; sourceTree = "<group>"; };
+		B70CAED162F6C42CB84FDDD6 /* HostCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCrypto.swift; sourceTree = "<group>"; };
+		B73EAE7A7A572A53445C718F /* celt.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = celt.h; sourceTree = "<group>"; };
+		B756A2882D6D168534F9FB38 /* log2lin.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = log2lin.c; sourceTree = "<group>"; };
+		B8A02AA603724991D122807C /* MessageUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MessageUI.framework; path = System/Library/Frameworks/MessageUI.framework; sourceTree = SDKROOT; };
+		BAEFE2A36D72792E208355CE /* ecintrin.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ecintrin.h; sourceTree = "<group>"; };
+		BB18E5F629129ADE5CCD3ED7 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		BBDF5D0F61EAB4D8D8A67D7F /* kiss_fft.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = kiss_fft.c; sourceTree = "<group>"; };
+		BC5BCFA6D27A8C29F0A4B19D /* MacroDebug.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MacroDebug.h; sourceTree = "<group>"; };
+		BE3AD7CD33C9073E16F0D7F1 /* control_audio_bandwidth.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = control_audio_bandwidth.c; sourceTree = "<group>"; };
+		BEE65ED0345CA9633E9F605E /* stereo_decode_pred.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stereo_decode_pred.c; sourceTree = "<group>"; };
+		C085DAACFD89657197C95844 /* HostHandshake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostHandshake.swift; sourceTree = "<group>"; };
+		C0C9BA4D408FD32E014A04C8 /* regularize_correlations_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = regularize_correlations_FLP.c; sourceTree = "<group>"; };
+		C29F870EBAC8CC0A9FB732A5 /* celt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = celt.c; sourceTree = "<group>"; };
+		C3DEC4F7C5022AC671E950F1 /* quant_LTP_gains.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = quant_LTP_gains.c; sourceTree = "<group>"; };
+		C50E16AB56FD74F61AB299C0 /* NLSF2A.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF2A.c; sourceTree = "<group>"; };
+		C7B56A8819903DF8F94ECA42 /* HostMessagingBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostMessagingBridge.swift; sourceTree = "<group>"; };
+		CAD9BB2D9AA8CDDCA6F9F85C /* biquad_alt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = biquad_alt.c; sourceTree = "<group>"; };
+		CBBAA31643F44A590CE503AE /* MacroCount.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MacroCount.h; sourceTree = "<group>"; };
+		CBEE90969BF18E35D635F4AC /* NLSF_VQ_weights_laroia.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_VQ_weights_laroia.c; sourceTree = "<group>"; };
+		CC354D89B3FFD6108C479583 /* VQ_WMat_EC.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VQ_WMat_EC.c; sourceTree = "<group>"; };
+		CC6D8A9AD13EB38223701047 /* CallKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CallKit.framework; path = System/Library/Frameworks/CallKit.framework; sourceTree = SDKROOT; };
+		CCEA75333AF65D6DD2278B2D /* define.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = define.h; sourceTree = "<group>"; };
+		CD3704B6F0C6B40E148B2773 /* pitch_est_tables.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pitch_est_tables.c; sourceTree = "<group>"; };
+		CDA611A85F27A2363B6FE5B0 /* static_modes_fixed.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = static_modes_fixed.h; sourceTree = "<group>"; };
+		CE07997914BE0F6682C2B5CC /* lin2log.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = lin2log.c; sourceTree = "<group>"; };
+		CFB87AC708992E0FAA65EDB4 /* os_support.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = os_support.h; sourceTree = "<group>"; };
+		D0087326C2BCD532A9518927 /* HostSelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSelfTest.swift; sourceTree = "<group>"; };
+		D08A103E02B83CADC7F6E0F4 /* Inlines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Inlines.h; sourceTree = "<group>"; };
+		D1B2EBB22D11086A0F42D0A4 /* entdec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = entdec.c; sourceTree = "<group>"; };
+		D2BA7C055DF8A73CBF86469F /* celt_encoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = celt_encoder.c; sourceTree = "<group>"; };
+		D2DCCBF24830377C9D5D6265 /* LPC_inv_pred_gain_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LPC_inv_pred_gain_FLP.c; sourceTree = "<group>"; };
+		D3126EFC21133255B633F222 /* opus_types.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus_types.h; sourceTree = "<group>"; };
+		D36E7D75E950F57DC4B21279 /* dec_API.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = dec_API.c; sourceTree = "<group>"; };
+		D3D91A693D7A037EAC2461BA /* TetherHostShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TetherHostShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D483109D03A96BC1675008E2 /* entdec.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = entdec.h; sourceTree = "<group>"; };
+		D4D83F1536CC1AF79D334DD7 /* libCOpus.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libCOpus.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		D518A53FD1D17376EEEEA55B /* opus_multistream.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = opus_multistream.h; sourceTree = "<group>"; };
+		D598636BDE472280D6BDD48D /* mapping_matrix.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mapping_matrix.h; sourceTree = "<group>"; };
+		D6A66CF8ED8C7C38D103C1B1 /* fixed_debug.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = fixed_debug.h; sourceTree = "<group>"; };
+		D6ADB527872D973EA7B79387 /* control_codec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = control_codec.c; sourceTree = "<group>"; };
+		D90085E7E1B5960AF74A150A /* decode_frame.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decode_frame.c; sourceTree = "<group>"; };
+		D9570F4376073EC241319337 /* mathops.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mathops.c; sourceTree = "<group>"; };
+		D9E1CFEBCA257DD9BA4F6B9C /* repacketizer.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = repacketizer.c; sourceTree = "<group>"; };
+		DA89EBFC04685EE34628AD0C /* interpolate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = interpolate.c; sourceTree = "<group>"; };
+		DB46C50F23A6AAE98FC83891 /* opus_projection_decoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_projection_decoder.c; sourceTree = "<group>"; };
+		DC3DBF74A959D5113A94C3FD /* opus_multistream_encoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_multistream_encoder.c; sourceTree = "<group>"; };
+		DC6A7AE895788DE386C73A21 /* fixed_generic.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = fixed_generic.h; sourceTree = "<group>"; };
+		DD2898938CC5A7BE8ED377C6 /* structs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = structs.h; sourceTree = "<group>"; };
+		DE46DB46E5446EE9ABB1BB54 /* opus_encoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_encoder.c; sourceTree = "<group>"; };
+		DFAF0FEA65D9022C08D9B602 /* HostLanServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostLanServer.swift; sourceTree = "<group>"; };
+		E0B8CBDBE267C5248DE9E34C /* sort_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sort_FLP.c; sourceTree = "<group>"; };
+		E1CB38D8CFADBCFEDCE22FC4 /* stack_alloc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stack_alloc.h; sourceTree = "<group>"; };
+		E1D566A9AE0D264053C04CE7 /* rate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = rate.c; sourceTree = "<group>"; };
+		E2080C61C3B25CF27B1F6753 /* bwexpander_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bwexpander_FLP.c; sourceTree = "<group>"; };
+		E29C63A0BE7844B25693FCF8 /* tables_LTP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_LTP.c; sourceTree = "<group>"; };
+		E2EB59F63D0824A05810FE35 /* HostAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostAudioEngine.swift; sourceTree = "<group>"; };
+		E3761DD5C7079AEEE352D02A /* SigProc_FLP.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SigProc_FLP.h; sourceTree = "<group>"; };
+		E4264DA9D5C3AC7E31983ADD /* table_LSF_cos.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = table_LSF_cos.c; sourceTree = "<group>"; };
+		E42EA20D94379D8EA2E0DF43 /* CoreImage.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreImage.framework; path = System/Library/Frameworks/CoreImage.framework; sourceTree = SDKROOT; };
+		E44494F881AC00BDF38ECA43 /* TetherHost.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TetherHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E64C7DF86F796F5489EF01D9 /* bands.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bands.c; sourceTree = "<group>"; };
+		E69C8CD9D2D2066A82ADBCC4 /* bwexpander_32.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bwexpander_32.c; sourceTree = "<group>"; };
+		E9609196F5EEB7A164908C81 /* debug.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = debug.h; sourceTree = "<group>"; };
+		EA125A934178D61329B5AEF4 /* decode_indices.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decode_indices.c; sourceTree = "<group>"; };
+		EC44C449947497ABAF0A091A /* SigProc_FIX.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SigProc_FIX.h; sourceTree = "<group>"; };
+		EFFD9A6908E16633578A2352 /* NSQ.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NSQ.h; sourceTree = "<group>"; };
+		F047B342D1355FC548ED8737 /* enc_API.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = enc_API.c; sourceTree = "<group>"; };
+		F22C77827871031D897479B3 /* resampler_down2.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_down2.c; sourceTree = "<group>"; };
+		F34B58150F341B9DCE266D54 /* main_FLP.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = main_FLP.h; sourceTree = "<group>"; };
+		F425AC15DA9816EB9170D716 /* static_modes_fixed_arm_ne10.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = static_modes_fixed_arm_ne10.h; sourceTree = "<group>"; };
+		F4D1E70947EEDB7B18183ACC /* sigm_Q15.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sigm_Q15.c; sourceTree = "<group>"; };
+		F53C881C3683CE15BC187E93 /* encode_pulses.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = encode_pulses.c; sourceTree = "<group>"; };
+		F64CD8A170D8604A43DB9AD2 /* encode_frame_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = encode_frame_FLP.c; sourceTree = "<group>"; };
+		F6A706DD5AFC219C7D88FF78 /* LPC_fit.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LPC_fit.c; sourceTree = "<group>"; };
+		F6D88AABEC4F4B94114AAB5F /* resampler.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler.c; sourceTree = "<group>"; };
+		F7747A808379741BDBBFDF43 /* pitch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pitch.h; sourceTree = "<group>"; };
+		F7DBF79CB06D9A215190FC41 /* CryptoKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CryptoKit.framework; path = System/Library/Frameworks/CryptoKit.framework; sourceTree = SDKROOT; };
+		F90DE874DA91B664C5C874C3 /* HostMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostMessages.swift; sourceTree = "<group>"; };
+		F999D2E3FA933E629C89B6B2 /* tables.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tables.h; sourceTree = "<group>"; };
+		FC12A2ADF9446F0779A5F731 /* resampler_private_IIR_FIR.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = resampler_private_IIR_FIR.c; sourceTree = "<group>"; };
+		FC932F98674238EF7F7A4F83 /* sum_sqr_shift.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sum_sqr_shift.c; sourceTree = "<group>"; };
+		FF09BFCA3D8321877B986DF0 /* burg_modified_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = burg_modified_FLP.c; sourceTree = "<group>"; };
+		FFE8603FE7477F8BF127AEB8 /* init_decoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = init_decoder.c; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		180F5374C02C5079477DA9A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				181D4CF0033F3BF3CCDF7951 /* libCOpus.a in Frameworks */,
+				67944BB572254D0EDEFFA7F1 /* CoreBluetooth.framework in Frameworks */,
+				F404C005085F83FB27C3492A /* CoreTelephony.framework in Frameworks */,
+				9B9EA1EEE775BC137E67823F /* Contacts.framework in Frameworks */,
+				05D641E02A18A7DF5576812E /* CallKit.framework in Frameworks */,
+				D1E66A8C94FC5295C6D55B7C /* AVFoundation.framework in Frameworks */,
+				9C9EBA75D1D786F5C6BC8515 /* MessageUI.framework in Frameworks */,
+				B27FBF11BEB510A0257650EA /* Security.framework in Frameworks */,
+				F4180944D212F73A0D3E44C9 /* CoreImage.framework in Frameworks */,
+				EF0E558866820C8726C8123F /* CryptoKit.framework in Frameworks */,
+				A2259D8798372E86F4D88357 /* AppIntents.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9C2D5DCCE34A9B183D7BE8EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3103BB46E1BA37B9D3E59929 /* libCOpus.a in Frameworks */,
+				A2BFB3539E218DB5DCCE90BB /* CoreBluetooth.framework in Frameworks */,
+				D513A380E510EC4A85C58F2F /* CoreTelephony.framework in Frameworks */,
+				BF70D0180262643B9A75DFEE /* Contacts.framework in Frameworks */,
+				28B55832C3887793D23BFFC4 /* CallKit.framework in Frameworks */,
+				656AB0B574E9136E8C471F26 /* AVFoundation.framework in Frameworks */,
+				81EE157AD6A23C8B1B098BD8 /* MessageUI.framework in Frameworks */,
+				5B0AB8F1A924CF825C9FA8F6 /* Security.framework in Frameworks */,
+				071E57964188CBEEA5F81ADE /* CoreImage.framework in Frameworks */,
+				F54A32BC6DD05921509675E1 /* CryptoKit.framework in Frameworks */,
+				3957EC663777DECE693535F5 /* AppIntents.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0F75F4D4BD2AA1B9F8C9E8BD /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		150C3A2184099A8CACD3720C /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				A07B291551E68F7257F0603A /* HostBenchmark.swift */,
+				D0087326C2BCD532A9518927 /* HostSelfTest.swift */,
+			);
+			path = Debug;
+			sourceTree = "<group>";
+		};
+		197FB796C4A962626EC880B6 /* TetherHostShare */ = {
+			isa = PBXGroup;
+			children = (
+				6F262EEDF11E3A19E5FC5B1C /* ShareViewController.swift */,
+				FF68B993723D794C6D4F1AE0 /* InfoPlist.strings */,
+			);
+			path = TetherHostShare;
+			sourceTree = "<group>";
+		};
+		1BD78BE087E9B26278ECE0E7 /* silk */ = {
+			isa = PBXGroup;
+			children = (
+				13F416C6A3C9B6E93B56FC0D /* A2NLSF.c */,
+				1EE795BFA64A1DCB1403CE24 /* ana_filt_bank_1.c */,
+				3C4D12EA172F931250B70A51 /* API.h */,
+				CAD9BB2D9AA8CDDCA6F9F85C /* biquad_alt.c */,
+				E69C8CD9D2D2066A82ADBCC4 /* bwexpander_32.c */,
+				50804285627CA31CAD85D010 /* bwexpander.c */,
+				A9F58C7D4B2B863903CC3958 /* check_control_input.c */,
+				7BCC5DCD00A897C3B67163E1 /* CNG.c */,
+				0598DB512F6C562291FA9028 /* code_signs.c */,
+				BE3AD7CD33C9073E16F0D7F1 /* control_audio_bandwidth.c */,
+				D6ADB527872D973EA7B79387 /* control_codec.c */,
+				07243A52C29AD522B9D56AF4 /* control_SNR.c */,
+				0F09596534E5424D408D18E6 /* control.h */,
+				4D36C8702E8B56319569D99D /* debug.c */,
+				E9609196F5EEB7A164908C81 /* debug.h */,
+				D36E7D75E950F57DC4B21279 /* dec_API.c */,
+				22EF9ED66FEF95206BE4E3B3 /* decode_core.c */,
+				D90085E7E1B5960AF74A150A /* decode_frame.c */,
+				EA125A934178D61329B5AEF4 /* decode_indices.c */,
+				9EFF4FD8ADDD5E3E769DCFA1 /* decode_parameters.c */,
+				1BAFBDDA58407D3483270BF8 /* decode_pitch.c */,
+				71EC2D24DF427165BB3E2F5D /* decode_pulses.c */,
+				5B908DF6F993CA25D4678AD9 /* decoder_set_fs.c */,
+				CCEA75333AF65D6DD2278B2D /* define.h */,
+				F047B342D1355FC548ED8737 /* enc_API.c */,
+				9961668A1CDE8EB1210050F9 /* encode_indices.c */,
+				F53C881C3683CE15BC187E93 /* encode_pulses.c */,
+				06FB7A4ABA43AD410BCE38D3 /* errors.h */,
+				7623D8E5DCF005740DD9340D /* gain_quant.c */,
+				4324986E4B1F5C57F4EE153D /* HP_variable_cutoff.c */,
+				FFE8603FE7477F8BF127AEB8 /* init_decoder.c */,
+				324F8C417DDFE5F67C7A4888 /* init_encoder.c */,
+				D08A103E02B83CADC7F6E0F4 /* Inlines.h */,
+				5D9A450127F804696BACB3FF /* inner_prod_aligned.c */,
+				DA89EBFC04685EE34628AD0C /* interpolate.c */,
+				CE07997914BE0F6682C2B5CC /* lin2log.c */,
+				B756A2882D6D168534F9FB38 /* log2lin.c */,
+				77C26CD45A184BC920321D3D /* LP_variable_cutoff.c */,
+				B21C9AFC47CCA7EB8F8B823D /* LPC_analysis_filter.c */,
+				F6A706DD5AFC219C7D88FF78 /* LPC_fit.c */,
+				3631A75EFC200D7018ADBCE7 /* LPC_inv_pred_gain.c */,
+				CBBAA31643F44A590CE503AE /* MacroCount.h */,
+				BC5BCFA6D27A8C29F0A4B19D /* MacroDebug.h */,
+				94515CB85A5ABD245029F9B1 /* macros.h */,
+				5EEA1CDF62B570B861F22B56 /* main.h */,
+				7217307B55BE078BAE137B9B /* NLSF_decode.c */,
+				1706BED818BFC28A194BC569 /* NLSF_del_dec_quant.c */,
+				3F5A7470D80B2257E0CC7470 /* NLSF_encode.c */,
+				64CC207B78A7878B5685432C /* NLSF_stabilize.c */,
+				2E490B6434000BE6B6D8C97D /* NLSF_unpack.c */,
+				CBEE90969BF18E35D635F4AC /* NLSF_VQ_weights_laroia.c */,
+				46BFEBA809FEC9596E8B0337 /* NLSF_VQ.c */,
+				C50E16AB56FD74F61AB299C0 /* NLSF2A.c */,
+				6ECD6BAEEE6A06CFD2D3159E /* NSQ_del_dec.c */,
+				9F30961FAF76065EDBE95E40 /* NSQ.c */,
+				EFFD9A6908E16633578A2352 /* NSQ.h */,
+				922E500BDB971B05E4CB3430 /* pitch_est_defines.h */,
+				CD3704B6F0C6B40E148B2773 /* pitch_est_tables.c */,
+				59D3150AC47684C3C209D4EB /* PLC.c */,
+				378621AAFEB0815E9C4FCFD0 /* PLC.h */,
+				2C0EF15425A8B32B14105A99 /* process_NLSFs.c */,
+				C3DEC4F7C5022AC671E950F1 /* quant_LTP_gains.c */,
+				4151E81DAB2EC68FAE490E66 /* resampler_down2_3.c */,
+				F22C77827871031D897479B3 /* resampler_down2.c */,
+				3E43DEE3D448749CAC6273B0 /* resampler_private_AR2.c */,
+				10160C1FDF528C1B0FEBB10A /* resampler_private_down_FIR.c */,
+				FC12A2ADF9446F0779A5F731 /* resampler_private_IIR_FIR.c */,
+				B25790590B3D269361466A58 /* resampler_private_up2_HQ.c */,
+				78EB566F79BB8985CE5FFCB3 /* resampler_private.h */,
+				5D8FA1D309A9078C3D24D565 /* resampler_rom.c */,
+				4938D17F35D0237B0380BB6B /* resampler_rom.h */,
+				9BA66A8F00A3DDE2EF4CE33B /* resampler_structs.h */,
+				F6D88AABEC4F4B94114AAB5F /* resampler.c */,
+				3137128EC38DC42C9A68D2B2 /* shell_coder.c */,
+				F4D1E70947EEDB7B18183ACC /* sigm_Q15.c */,
+				EC44C449947497ABAF0A091A /* SigProc_FIX.h */,
+				77AC36F5C5BC7C15814604E7 /* sort.c */,
+				BEE65ED0345CA9633E9F605E /* stereo_decode_pred.c */,
+				B23A323A6105218A01D258FC /* stereo_encode_pred.c */,
+				A2225C957A61583D90340718 /* stereo_find_predictor.c */,
+				4D0D299196ADC2E499882119 /* stereo_LR_to_MS.c */,
+				75A8622112045C1DC94331A4 /* stereo_MS_to_LR.c */,
+				89AE4BB4921CF6D7F5376F88 /* stereo_quant_pred.c */,
+				DD2898938CC5A7BE8ED377C6 /* structs.h */,
+				FC932F98674238EF7F7A4F83 /* sum_sqr_shift.c */,
+				E4264DA9D5C3AC7E31983ADD /* table_LSF_cos.c */,
+				2E8D7D286C6C2B7BABFD510A /* tables_gain.c */,
+				E29C63A0BE7844B25693FCF8 /* tables_LTP.c */,
+				646646B25B96963E47D93AD7 /* tables_NLSF_CB_NB_MB.c */,
+				9E4FF8DE1B9D3F27BE0B164D /* tables_NLSF_CB_WB.c */,
+				14CAD63C8FF2309973B60951 /* tables_other.c */,
+				2111CF2A7A1C1A9C3002221B /* tables_pitch_lag.c */,
+				A89CE79A89C5BC38251A3C12 /* tables_pulses_per_block.c */,
+				F999D2E3FA933E629C89B6B2 /* tables.h */,
+				11D5E2EBF5D93A0496B0EB51 /* tuning_parameters.h */,
+				3A173B3CC6F0BA9D28E0AA93 /* typedef.h */,
+				9337292AB7E41B0CA313B080 /* VAD.c */,
+				CC354D89B3FFD6108C479583 /* VQ_WMat_EC.c */,
+				425D439C2C4D01734BB02AAC /* float */,
+			);
+			path = silk;
+			sourceTree = "<group>";
+		};
+		3446B318A04E513DC4902F1C /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				8B5D57D425D1B38214A659F6 /* AppIntents.framework */,
+				BB18E5F629129ADE5CCD3ED7 /* AVFoundation.framework */,
+				CC6D8A9AD13EB38223701047 /* CallKit.framework */,
+				3244EC068CE712C3C2157D80 /* Contacts.framework */,
+				213039B39D83AA8DC4D2398F /* CoreBluetooth.framework */,
+				E42EA20D94379D8EA2E0DF43 /* CoreImage.framework */,
+				37633936FCBD3DCEE9BF903D /* CoreTelephony.framework */,
+				F7DBF79CB06D9A215190FC41 /* CryptoKit.framework */,
+				B8A02AA603724991D122807C /* MessageUI.framework */,
+				64DBD7A775ED43DB38792A08 /* Security.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		425D439C2C4D01734BB02AAC /* float */ = {
+			isa = PBXGroup;
+			children = (
+				0F2D86C7169127D5F5ADF82D /* apply_sine_window_FLP.c */,
+				514E54D5F30013B0212E63A2 /* autocorrelation_FLP.c */,
+				FF09BFCA3D8321877B986DF0 /* burg_modified_FLP.c */,
+				E2080C61C3B25CF27B1F6753 /* bwexpander_FLP.c */,
+				77E5CB9021FBBB5A23176C75 /* corrMatrix_FLP.c */,
+				F64CD8A170D8604A43DB9AD2 /* encode_frame_FLP.c */,
+				5C5923223341742F182E6F27 /* energy_FLP.c */,
+				A232B514DE6C0738B052253C /* find_LPC_FLP.c */,
+				25235F99A7D37F1D1E4AF399 /* find_LTP_FLP.c */,
+				8539B61CEDD8CFC52CEB593A /* find_pitch_lags_FLP.c */,
+				15FA2C397E83ADAE3B6D0F47 /* find_pred_coefs_FLP.c */,
+				6F7A748C63980B78F558F2A4 /* inner_product_FLP.c */,
+				1CA08AD5895D30679CC135BA /* k2a_FLP.c */,
+				037ED1D2E055EFC06D5D6665 /* LPC_analysis_filter_FLP.c */,
+				D2DCCBF24830377C9D5D6265 /* LPC_inv_pred_gain_FLP.c */,
+				2181D34F22E83FDB6C7AF542 /* LTP_analysis_filter_FLP.c */,
+				1C16937C64C145B26D85E7D6 /* LTP_scale_ctrl_FLP.c */,
+				F34B58150F341B9DCE266D54 /* main_FLP.h */,
+				B1D3E6342BD4BCC9C276BAEB /* noise_shape_analysis_FLP.c */,
+				7F13A9D3039DFE50083E6571 /* pitch_analysis_core_FLP.c */,
+				B00597596D2F1C319D5BB010 /* process_gains_FLP.c */,
+				C0C9BA4D408FD32E014A04C8 /* regularize_correlations_FLP.c */,
+				592A14EA8637A92B1FC4B1F8 /* residual_energy_FLP.c */,
+				772850F980CD87EB4BA76EE4 /* scale_copy_vector_FLP.c */,
+				B558DA5E09B23E4941AEDF70 /* scale_vector_FLP.c */,
+				694327C8E15263D7994F2842 /* schur_FLP.c */,
+				E3761DD5C7079AEEE352D02A /* SigProc_FLP.h */,
+				E0B8CBDBE267C5248DE9E34C /* sort_FLP.c */,
+				6B97D194078226F8E24B977A /* structs_FLP.h */,
+				796CEDE1325D4A12A232315D /* warped_autocorrelation_FLP.c */,
+				A7E13B5058863272727FFD0F /* wrappers_FLP.c */,
+			);
+			path = float;
+			sourceTree = "<group>";
+		};
+		4828E709AF90C50B28CA3AB3 /* TetherCore */ = {
+			isa = PBXGroup;
+			children = (
+				81F0ADD917019431C4D06AAB /* Sources */,
+			);
+			path = TetherCore;
+			sourceTree = "<group>";
+		};
+		5B7D46A7A15E229B2698D0B7 /* COpus */ = {
+			isa = PBXGroup;
+			children = (
+				D2CE38DAD2E995B06FE20563 /* celt */,
+				81954B244E5FDB7DF3560322 /* include */,
+				1BD78BE087E9B26278ECE0E7 /* silk */,
+				E390CADF7F5FFA41824E3A4A /* src */,
+			);
+			path = COpus;
+			sourceTree = "<group>";
+		};
+		6C19BB0FD09E65EB4DED872B = {
+			isa = PBXGroup;
+			children = (
+				0F75F4D4BD2AA1B9F8C9E8BD /* Config */,
+				E8EC5D30F66DD18240992C83 /* tether */,
+				D05BDAD9E3AB5EFCB6758EF5 /* TetherHost */,
+				98BEBEA189851FE95C05211C /* TetherHostCore */,
+				197FB796C4A962626EC880B6 /* TetherHostShare */,
+				3446B318A04E513DC4902F1C /* Frameworks */,
+				790E182EE63939E6951E82D2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		6DBA6E866F70DC3328878543 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				4828E709AF90C50B28CA3AB3 /* TetherCore */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
+		74199300769AB3F24CC8C52E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1F9B04968ABE01853B015758 /* Assets.xcassets */,
+				7F71647D1C5A0452DE7455F7 /* LaunchScreen.storyboard */,
+				3772209E1FCAD87F4E121265 /* InfoPlist.strings */,
+				E0612523A9B28A312DE40456 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		790E182EE63939E6951E82D2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D4D83F1536CC1AF79D334DD7 /* libCOpus.a */,
+				E44494F881AC00BDF38ECA43 /* TetherHost.app */,
+				D3D91A693D7A037EAC2461BA /* TetherHostShare.appex */,
+				8FF1FB1FE70DF5F0643AF570 /* TetherHostSingleID.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		81954B244E5FDB7DF3560322 /* include */ = {
+			isa = PBXGroup;
+			children = (
+				99E49603DA27AF8461A66086 /* copus_shim.h */,
+				96F6AC8890423123AD1C4E01 /* opus_custom.h */,
+				1BCBEFFD5860C2022D3F620F /* opus_defines.h */,
+				D518A53FD1D17376EEEEA55B /* opus_multistream.h */,
+				98BE2879EC2E287A6085EBF7 /* opus_projection.h */,
+				D3126EFC21133255B633F222 /* opus_types.h */,
+				90E83DC11BD9566F7190D55F /* opus.h */,
+			);
+			path = include;
+			sourceTree = "<group>";
+		};
+		81F0ADD917019431C4D06AAB /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				5B7D46A7A15E229B2698D0B7 /* COpus */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		98BEBEA189851FE95C05211C /* TetherHostCore */ = {
+			isa = PBXGroup;
+			children = (
+				72D8D295FA5BC3B0883F31A9 /* HostBlePeripheral.swift */,
+				B70CAED162F6C42CB84FDDD6 /* HostCrypto.swift */,
+				C085DAACFD89657197C95844 /* HostHandshake.swift */,
+				7428F95989C7086005A931F6 /* HostHub.swift */,
+				9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */,
+				DFAF0FEA65D9022C08D9B602 /* HostLanServer.swift */,
+				F90DE874DA91B664C5C874C3 /* HostMessages.swift */,
+				81034C6A57F49239E11BA49A /* HostOpus.swift */,
+				12FFD1D350456B1B915D1E5B /* HostRecords.swift */,
+				8B17A095B9E9AAD2EAAC82A0 /* HostSimTelemetry.swift */,
+				588F656D32E603919ED9620D /* HostStore.swift */,
+			);
+			path = TetherHostCore;
+			sourceTree = "<group>";
+		};
+		B22DCED477A30CDC63ECBE66 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				18DE5E93A7154284C674CB25 /* AppDelegate.swift */,
+				3F4CA23E689A43C4AE3EBE35 /* HostTheme.swift */,
+				3D3263566D27E106294EE523 /* SceneDelegate.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B651D486AC541896F22ABDB8 /* Bridge */ = {
+			isa = PBXGroup;
+			children = (
+				E2EB59F63D0824A05810FE35 /* HostAudioEngine.swift */,
+				3F1F656D20585F4734944D2D /* HostCallBridge.swift */,
+				8FCD56E3E04CCA051C31993A /* HostContacts.swift */,
+				C7B56A8819903DF8F94ECA42 /* HostMessagingBridge.swift */,
+				25BDDBC82E39726C6301D107 /* MessageIntents.swift */,
+			);
+			path = Bridge;
+			sourceTree = "<group>";
+		};
+		D05BDAD9E3AB5EFCB6758EF5 /* TetherHost */ = {
+			isa = PBXGroup;
+			children = (
+				B22DCED477A30CDC63ECBE66 /* App */,
+				B651D486AC541896F22ABDB8 /* Bridge */,
+				150C3A2184099A8CACD3720C /* Debug */,
+				74199300769AB3F24CC8C52E /* Resources */,
+				E3EE0063A57F8EE64E33ADE5 /* UI */,
+			);
+			path = TetherHost;
+			sourceTree = "<group>";
+		};
+		D2CE38DAD2E995B06FE20563 /* celt */ = {
+			isa = PBXGroup;
+			children = (
+				75A05A5DCB45698316FE387F /* _kiss_fft_guts.h */,
+				A33E32712E0721A70830ADBC /* arch.h */,
+				E64C7DF86F796F5489EF01D9 /* bands.c */,
+				7A9D4C9E38EE60AC1AB62B55 /* bands.h */,
+				214C0DDB03DB63A81DF83077 /* celt_decoder.c */,
+				D2BA7C055DF8A73CBF86469F /* celt_encoder.c */,
+				B21E8094A2D8342DBDB42644 /* celt_lpc.c */,
+				79426E8A830D286A60C9DC09 /* celt_lpc.h */,
+				C29F870EBAC8CC0A9FB732A5 /* celt.c */,
+				B73EAE7A7A572A53445C718F /* celt.h */,
+				0B2BD7880D4C53AC556CA47E /* cpu_support.h */,
+				494E545A4B5F1756EE95BD97 /* cwrs.c */,
+				8972CE02A2B7FA01013BFDC9 /* cwrs.h */,
+				BAEFE2A36D72792E208355CE /* ecintrin.h */,
+				7FC6A2E6BE7698F83D3CBD2B /* entcode.c */,
+				AF0456693E82FE02080CF9A5 /* entcode.h */,
+				D1B2EBB22D11086A0F42D0A4 /* entdec.c */,
+				D483109D03A96BC1675008E2 /* entdec.h */,
+				12C5ABBBA743309AA997FFED /* entenc.c */,
+				6CB16CAC005A2AB85D13DA11 /* entenc.h */,
+				D6A66CF8ED8C7C38D103C1B1 /* fixed_debug.h */,
+				DC6A7AE895788DE386C73A21 /* fixed_generic.h */,
+				3D33EB8D3E9B2ABB249683B7 /* float_cast.h */,
+				BBDF5D0F61EAB4D8D8A67D7F /* kiss_fft.c */,
+				048F76990E4FA3F6D238625F /* kiss_fft.h */,
+				630C10A8294D2727D91FD740 /* laplace.c */,
+				684DFD4FB8DE74A1ACC90E78 /* laplace.h */,
+				D9570F4376073EC241319337 /* mathops.c */,
+				9694CF51A4DF7DE4DFD3A070 /* mathops.h */,
+				2BF6D9FB9BC30FDD232C2CF9 /* mdct.c */,
+				7C00DD4793FAF10DF83BDBA5 /* mdct.h */,
+				09C197C8278174B8B295D616 /* mfrngcod.h */,
+				56FC9B0FA82A883DEE516B04 /* modes.c */,
+				83D89A7B05CD05554B3C715F /* modes.h */,
+				CFB87AC708992E0FAA65EDB4 /* os_support.h */,
+				885969B5ABC30AFE81078C43 /* pitch.c */,
+				F7747A808379741BDBBFDF43 /* pitch.h */,
+				189964D8DE9210FCA000CC4D /* quant_bands.c */,
+				9C7530FA570C818A25C1F64E /* quant_bands.h */,
+				E1D566A9AE0D264053C04CE7 /* rate.c */,
+				6D6B2F3C11C29850774DFE37 /* rate.h */,
+				E1CB38D8CFADBCFEDCE22FC4 /* stack_alloc.h */,
+				F425AC15DA9816EB9170D716 /* static_modes_fixed_arm_ne10.h */,
+				CDA611A85F27A2363B6FE5B0 /* static_modes_fixed.h */,
+				866E9416AD88B2C97E59BF0C /* static_modes_float_arm_ne10.h */,
+				AE8E8C148109F1D753C584DB /* static_modes_float.h */,
+				472D2C32B96013BF113CAF9C /* vq.c */,
+				109EE8676F2A3317639EDD71 /* vq.h */,
+			);
+			path = celt;
+			sourceTree = "<group>";
+		};
+		E390CADF7F5FFA41824E3A4A /* src */ = {
+			isa = PBXGroup;
+			children = (
+				957239EBF8D32E6283CECB5E /* analysis.c */,
+				84B621AD221F1DDB4BCD8795 /* analysis.h */,
+				95D1B8A383634C7BBC3734AB /* extensions.c */,
+				3ED494E99155D50C739A3AA8 /* mapping_matrix.c */,
+				D598636BDE472280D6BDD48D /* mapping_matrix.h */,
+				A816BE0E5BBC58C06B182E35 /* mlp_data.c */,
+				9A2C9757F62E61E132EC678B /* mlp.c */,
+				3B6960DA55C81050594687A6 /* mlp.h */,
+				28C8A6200EF19C2F100233B0 /* opus_decoder.c */,
+				DE46DB46E5446EE9ABB1BB54 /* opus_encoder.c */,
+				11E08EF2EE7E1ACA394306F3 /* opus_multistream_decoder.c */,
+				DC3DBF74A959D5113A94C3FD /* opus_multistream_encoder.c */,
+				4D1762EBD10E58B31A340156 /* opus_multistream.c */,
+				9D0924DA88812B18AA0E4C24 /* opus_private.h */,
+				DB46C50F23A6AAE98FC83891 /* opus_projection_decoder.c */,
+				7EB1531F25ABCCA4A3AD1469 /* opus_projection_encoder.c */,
+				495EBAB328E01937E7DACDE5 /* opus.c */,
+				D9E1CFEBCA257DD9BA4F6B9C /* repacketizer.c */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		E3EE0063A57F8EE64E33ADE5 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				22181FAC44C51C2BE2744266 /* HomePairingViewController.swift */,
+				470C91D8580F516FE701260C /* PocketAwakeViewController.swift */,
+				7C03DF22578A1178FA188CFB /* RootTabController.swift */,
+				4CD6CAB073079DAEB620A71A /* ShortcutsWizardViewController.swift */,
+				2533A6CD9EA32BB9E4F8E1E7 /* SimTelemetryViewController.swift */,
+				416FF976DD2212B2C817BFE6 /* VoipCallViewController.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		E8EC5D30F66DD18240992C83 /* tether */ = {
+			isa = PBXGroup;
+			children = (
+				6DBA6E866F70DC3328878543 /* ios */,
+			);
+			name = tether;
+			path = ..;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		332BBE64BEF9EE61C04AD348 /* TetherHostShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A883B46E8FF974BBF5D7CB75 /* Build configuration list for PBXNativeTarget "TetherHostShare" */;
+			buildPhases = (
+				54854D1F6F16F0242C3C3D82 /* Sources */,
+				8DA1597B476952950473CA16 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TetherHostShare;
+			packageProductDependencies = (
+			);
+			productName = TetherHostShare;
+			productReference = D3D91A693D7A037EAC2461BA /* TetherHostShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		8B8055D744CE485103134CB0 /* TetherHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3479495F2FD51A7E9456987F /* Build configuration list for PBXNativeTarget "TetherHost" */;
+			buildPhases = (
+				1E20557E491AE6904083B277 /* Sources */,
+				2F6FF51AD145A41A6CB21872 /* Resources */,
+				180F5374C02C5079477DA9A8 /* Frameworks */,
+				EA68233A302B7CEB19BE0F7E /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				76AB0454C29B06BEF76AEB70 /* PBXTargetDependency */,
+				8A7016A12D31D6DDB56C25E8 /* PBXTargetDependency */,
+			);
+			name = TetherHost;
+			packageProductDependencies = (
+			);
+			productName = TetherHost;
+			productReference = E44494F881AC00BDF38ECA43 /* TetherHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A2EB8D8CB47335A582E96A1E /* TetherHostSingleID */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9725838C6CA096B4431BEFA5 /* Build configuration list for PBXNativeTarget "TetherHostSingleID" */;
+			buildPhases = (
+				DFEAE8CE773BF1235C6B817A /* Sources */,
+				C21475B4CCFB532B71B43453 /* Resources */,
+				9C2D5DCCE34A9B183D7BE8EA /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				312FAE97EE6CC92021011149 /* PBXTargetDependency */,
+			);
+			name = TetherHostSingleID;
+			packageProductDependencies = (
+			);
+			productName = TetherHostSingleID;
+			productReference = 8FF1FB1FE70DF5F0643AF570 /* TetherHostSingleID.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AB47303A86FFB098F08CDF96 /* COpus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0B2ECCF891A259FB5BE300E3 /* Build configuration list for PBXNativeTarget "COpus" */;
+			buildPhases = (
+				D07F19ADE0F5538F991C8DF1 /* CopyFiles */,
+				0CF2D8376F43DCBA00BB6AC2 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = COpus;
+			packageProductDependencies = (
+			);
+			productName = COpus;
+			productReference = D4D83F1536CC1AF79D334DD7 /* libCOpus.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		09007656B8424787AFE7B75E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					332BBE64BEF9EE61C04AD348 = {
+						DevelopmentTeam = "$(TETHER_HOST_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+					};
+					8B8055D744CE485103134CB0 = {
+						DevelopmentTeam = "$(TETHER_HOST_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+					};
+					A2EB8D8CB47335A582E96A1E = {
+						DevelopmentTeam = "$(TETHER_HOST_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+					};
+					AB47303A86FFB098F08CDF96 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0C3FBC64253F8DB97F066DC9 /* Build configuration list for PBXProject "TetherHost" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				fa,
+			);
+			mainGroup = 6C19BB0FD09E65EB4DED872B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 790E182EE63939E6951E82D2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AB47303A86FFB098F08CDF96 /* COpus */,
+				A2EB8D8CB47335A582E96A1E /* TetherHostSingleID */,
+				8B8055D744CE485103134CB0 /* TetherHost */,
+				332BBE64BEF9EE61C04AD348 /* TetherHostShare */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2F6FF51AD145A41A6CB21872 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5B3E6553583C234497FEBF8A /* Assets.xcassets in Resources */,
+				354606C40D4ACB01AC14CC99 /* InfoPlist.strings in Resources */,
+				739F895CD22998375922A26E /* LaunchScreen.storyboard in Resources */,
+				E0B82B6F6E20B0F3FC4C06D0 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8DA1597B476952950473CA16 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				070C95881BE72FDE548D6D33 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C21475B4CCFB532B71B43453 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A7590CB154CF40119CFD0D4 /* Assets.xcassets in Resources */,
+				15A3E8CBEAE2D0D5C6B0B6A4 /* InfoPlist.strings in Resources */,
+				04346BB1151018E972C7226F /* LaunchScreen.storyboard in Resources */,
+				EEE614636EF2B4BFFA78BF75 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0CF2D8376F43DCBA00BB6AC2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EED91799DA7626CBED8FBCB4 /* A2NLSF.c in Sources */,
+				71FFD03DA3F26F4B102A5CB6 /* CNG.c in Sources */,
+				C0258C6A262A7E1C2154062D /* HP_variable_cutoff.c in Sources */,
+				E5CBF589C76334A25E7F5CA4 /* LPC_analysis_filter.c in Sources */,
+				15B385BD499EDA89CE5689C1 /* LPC_analysis_filter_FLP.c in Sources */,
+				39CA341539901350C5E238A4 /* LPC_fit.c in Sources */,
+				671360F97706941CECB273A6 /* LPC_inv_pred_gain.c in Sources */,
+				A2A1BCCFBA9A80DE9CB671E1 /* LPC_inv_pred_gain_FLP.c in Sources */,
+				DC023B81F9CA488FE805DA8A /* LP_variable_cutoff.c in Sources */,
+				D4971734687C5CD398A4BA6A /* LTP_analysis_filter_FLP.c in Sources */,
+				917DD8EB5B6E6EB1FA290102 /* LTP_scale_ctrl_FLP.c in Sources */,
+				402688A87D4E6F38A4E74D48 /* NLSF2A.c in Sources */,
+				A0C3678641406A1A2D6E2926 /* NLSF_VQ.c in Sources */,
+				AA8B604B5AF77995624EE617 /* NLSF_VQ_weights_laroia.c in Sources */,
+				F8CFA8693B98CE96C61F638A /* NLSF_decode.c in Sources */,
+				4AEBA9F96E28A3497BB4CD9D /* NLSF_del_dec_quant.c in Sources */,
+				DB3327301C64140F4A680FBD /* NLSF_encode.c in Sources */,
+				B7917A946B9E2950F78E71DB /* NLSF_stabilize.c in Sources */,
+				B85D2FEF142A812D406EEBB3 /* NLSF_unpack.c in Sources */,
+				0ADFA839E702EFFC5008E8F4 /* NSQ.c in Sources */,
+				C115F383FA812BD7C12B7AF8 /* NSQ_del_dec.c in Sources */,
+				D6FA56295422D682B8D5DD36 /* PLC.c in Sources */,
+				67B9FA7A1AA527CB72F19C14 /* VAD.c in Sources */,
+				ACA65170AC4DB90FBB7A63E1 /* VQ_WMat_EC.c in Sources */,
+				7A7457A3134F9061FBD1A7A9 /* ana_filt_bank_1.c in Sources */,
+				78A8100D8B98DCF6EF70DB79 /* analysis.c in Sources */,
+				1C1A852F9CD486482E18FD5B /* apply_sine_window_FLP.c in Sources */,
+				ECD2D266900ACEF355694035 /* autocorrelation_FLP.c in Sources */,
+				0A3EC7709B333D4680EB63ED /* bands.c in Sources */,
+				992C1C54BE51C3EAEB90FFCF /* biquad_alt.c in Sources */,
+				BE56D7140D89154482CF07CD /* burg_modified_FLP.c in Sources */,
+				75717CC21F0EFE2FBDE7E9B3 /* bwexpander.c in Sources */,
+				EAAC06A06B7C48D1F78C6842 /* bwexpander_32.c in Sources */,
+				C299727C421D4927052C5B92 /* bwexpander_FLP.c in Sources */,
+				1F4E8C2ADBD12A3A93515DD4 /* celt.c in Sources */,
+				A85E383B585B9821D1A050AC /* celt_decoder.c in Sources */,
+				6E98B1067D77B94A761235F0 /* celt_encoder.c in Sources */,
+				CB8157D106C2E7DE9197EE3C /* celt_lpc.c in Sources */,
+				AEE9D25F587B7273FA49B648 /* check_control_input.c in Sources */,
+				2441E8F0777448FEBE09F227 /* code_signs.c in Sources */,
+				F9A55BC54C6EDB39D60379CB /* control_SNR.c in Sources */,
+				38C639FE36946DA007BBA170 /* control_audio_bandwidth.c in Sources */,
+				332921C641AC86B9B7CA2516 /* control_codec.c in Sources */,
+				F17B8532C5D93160E92B2848 /* corrMatrix_FLP.c in Sources */,
+				AC163887AB9DC1B7C2C5FC9E /* cwrs.c in Sources */,
+				021415920973E71479975C2B /* debug.c in Sources */,
+				66781003B6D41320E2BBD04B /* dec_API.c in Sources */,
+				D18FBA7E40781FCA37FB66A5 /* decode_core.c in Sources */,
+				4859834408D9081C9304A05F /* decode_frame.c in Sources */,
+				8AFAE920DBA1602555A74183 /* decode_indices.c in Sources */,
+				1C61B9A1BCB11B65302327CC /* decode_parameters.c in Sources */,
+				F6F1668DB97C12C88078E106 /* decode_pitch.c in Sources */,
+				6D3AC8F62D20EEC2E4AC88BB /* decode_pulses.c in Sources */,
+				9ED24A29F5FA8FA0D10C3D07 /* decoder_set_fs.c in Sources */,
+				E163ADAD50E7DF3F39A4A11A /* enc_API.c in Sources */,
+				D48D30EF9B35D9D7107AA9CF /* encode_frame_FLP.c in Sources */,
+				41DE88977D25747948E66311 /* encode_indices.c in Sources */,
+				EC6E4F0801A00121AEB17171 /* encode_pulses.c in Sources */,
+				7CEC16C4F3ACAC9E02A5028D /* energy_FLP.c in Sources */,
+				84C4BFEF8213B637C27D9689 /* entcode.c in Sources */,
+				A771F7D3293E87966B589706 /* entdec.c in Sources */,
+				8F95E0188573F4152D98E52D /* entenc.c in Sources */,
+				7C350681637095236A6B1834 /* extensions.c in Sources */,
+				15F4035FFDFB8404D1428B03 /* find_LPC_FLP.c in Sources */,
+				AE38C2830CCCB43E226613F0 /* find_LTP_FLP.c in Sources */,
+				EA5E285E06898F484E6D4A6D /* find_pitch_lags_FLP.c in Sources */,
+				443A0313EDE36303BF0F80D0 /* find_pred_coefs_FLP.c in Sources */,
+				350023E5605F97F0A7CB4FC8 /* gain_quant.c in Sources */,
+				09F0CC021BFA04DAD7880098 /* init_decoder.c in Sources */,
+				74414997E0D2D1A55157A9F4 /* init_encoder.c in Sources */,
+				CC673FBA95DF8817E0DAAABD /* inner_prod_aligned.c in Sources */,
+				A00036D06FCA5E26263C6A53 /* inner_product_FLP.c in Sources */,
+				E46CA5627B0C59EFE5B4003C /* interpolate.c in Sources */,
+				73AF560972B607CD98D74BA0 /* k2a_FLP.c in Sources */,
+				866A3974E36D0B1A7953BAC9 /* kiss_fft.c in Sources */,
+				72CB3A3DF5A81E6CC064C510 /* laplace.c in Sources */,
+				0ADBC0AA2ADFE6D6B6ADC7C7 /* lin2log.c in Sources */,
+				109DDFEAC3027B8BDE3125C3 /* log2lin.c in Sources */,
+				74914E68937895378644D126 /* mapping_matrix.c in Sources */,
+				ACD56C5C6B5556317B5F3374 /* mathops.c in Sources */,
+				C1DB762EC931AAED2650BFB6 /* mdct.c in Sources */,
+				8A37A7500E799B6587463C53 /* mlp.c in Sources */,
+				B8D3060196A3F1599C588AAA /* mlp_data.c in Sources */,
+				8D8CFB05B01ADCAF142E135A /* modes.c in Sources */,
+				C795357E0E4419DBC80C5695 /* noise_shape_analysis_FLP.c in Sources */,
+				AC0EC6574762D1889565C855 /* opus.c in Sources */,
+				70821FCD8C8166434DE9A643 /* opus_decoder.c in Sources */,
+				FAFE89FDF27AEC5D952C3A36 /* opus_encoder.c in Sources */,
+				471DA746ADD5390CD55DD52C /* opus_multistream.c in Sources */,
+				7A934A0AAEE4A9029F2A9789 /* opus_multistream_decoder.c in Sources */,
+				8BBB9EBBD317B5E5014BE1EF /* opus_multistream_encoder.c in Sources */,
+				0D34B0ED19ABBA1C0942C6E4 /* opus_projection_decoder.c in Sources */,
+				7F1717CF73E43F181D41BF80 /* opus_projection_encoder.c in Sources */,
+				AE8836FD8F2CEA08BC6E3CFF /* pitch.c in Sources */,
+				8216D8BDB19C819CE8B5885D /* pitch_analysis_core_FLP.c in Sources */,
+				35F3C92D20E1499C17303BAD /* pitch_est_tables.c in Sources */,
+				1D37D463E5DF7094FD41BC25 /* process_NLSFs.c in Sources */,
+				6150A7FF4C031C12FED41962 /* process_gains_FLP.c in Sources */,
+				3E6050657DF1302E647A0840 /* quant_LTP_gains.c in Sources */,
+				0F4BB03F298FAC5CD23098B2 /* quant_bands.c in Sources */,
+				40403C20A23654F471D9633F /* rate.c in Sources */,
+				184C3002C622AA33E2BA5F01 /* regularize_correlations_FLP.c in Sources */,
+				31927869E6AF26182A58328E /* repacketizer.c in Sources */,
+				C65330CC7306FC8BEAB00A2A /* resampler.c in Sources */,
+				361D2C42C6CE686C6B103402 /* resampler_down2.c in Sources */,
+				6939F568748A9C133DE5E061 /* resampler_down2_3.c in Sources */,
+				2A22EF4B17C99FFE586F38C2 /* resampler_private_AR2.c in Sources */,
+				C059E7E15823735266E25340 /* resampler_private_IIR_FIR.c in Sources */,
+				BD065F6607ED7A4A03C002A5 /* resampler_private_down_FIR.c in Sources */,
+				9F15C2740D8385F388FA0167 /* resampler_private_up2_HQ.c in Sources */,
+				43C0100CFEC0F538D9C7CAA8 /* resampler_rom.c in Sources */,
+				CA687B9D8A334E353957F0FF /* residual_energy_FLP.c in Sources */,
+				2830D6D6FD9A5CB25C1F44F4 /* scale_copy_vector_FLP.c in Sources */,
+				76A05A67613160454D91B96D /* scale_vector_FLP.c in Sources */,
+				BF6A7E5B951B19513DE32011 /* schur_FLP.c in Sources */,
+				7C0E0972593098A503E415A0 /* shell_coder.c in Sources */,
+				84EC083CAC378679BD24E50F /* sigm_Q15.c in Sources */,
+				5DAD6E43025E793D0CCEFA0F /* sort.c in Sources */,
+				858FC5ABB06991014270F08F /* sort_FLP.c in Sources */,
+				9B0BC5364EBE7E8D6B79B92E /* stereo_LR_to_MS.c in Sources */,
+				1986F5112765FEFC59E2D40E /* stereo_MS_to_LR.c in Sources */,
+				E7078F97CC573B96A7FB3BA5 /* stereo_decode_pred.c in Sources */,
+				FB2E1AD0B9377853C2D36B1C /* stereo_encode_pred.c in Sources */,
+				3CA9DDF0322AB8EB4992CAD3 /* stereo_find_predictor.c in Sources */,
+				970EE895B5192ABB3D958B7A /* stereo_quant_pred.c in Sources */,
+				E910FE921870D7D6FC404241 /* sum_sqr_shift.c in Sources */,
+				7542100A30E897BD772C8EAD /* table_LSF_cos.c in Sources */,
+				57D0BCAB451954E201FABF81 /* tables_LTP.c in Sources */,
+				2669F7D88F670BBB637851FA /* tables_NLSF_CB_NB_MB.c in Sources */,
+				13824C67CB3255396E271590 /* tables_NLSF_CB_WB.c in Sources */,
+				F4F8D6F105121504F0ED82C2 /* tables_gain.c in Sources */,
+				3D376FED91B380D3CCD0EBC0 /* tables_other.c in Sources */,
+				35C51918AA7EC5665F4B203E /* tables_pitch_lag.c in Sources */,
+				35868AA6E57C0361027932A2 /* tables_pulses_per_block.c in Sources */,
+				2AABDD23D5B73FE4108960E4 /* vq.c in Sources */,
+				C593DB500D3E93D34A93BEF4 /* warped_autocorrelation_FLP.c in Sources */,
+				A6BAA7041DA740ED36F772B8 /* wrappers_FLP.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1E20557E491AE6904083B277 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				239D9AF9766809211ADEB78B /* AppDelegate.swift in Sources */,
+				68AA780F87BE9B6E7FD76BE5 /* HomePairingViewController.swift in Sources */,
+				CC28123DAEA71C815E4A46B7 /* HostAudioEngine.swift in Sources */,
+				FA4355337959075C9478021C /* HostBenchmark.swift in Sources */,
+				F75368871B89CCAED4A96D95 /* HostBlePeripheral.swift in Sources */,
+				9CEE3F3AE5B1F351360F3277 /* HostCallBridge.swift in Sources */,
+				6BF8E08390E2B1116D4CDF62 /* HostContacts.swift in Sources */,
+				C6601A7DA8950A1FFCF48AD9 /* HostCrypto.swift in Sources */,
+				14163DC103094921E4E38645 /* HostHandshake.swift in Sources */,
+				B969CE711B390D28171B9683 /* HostHub.swift in Sources */,
+				09322B62D6C38C9A0F1B0D3F /* HostIdentity.swift in Sources */,
+				06DD26AAD511D04C4AAC1743 /* HostLanServer.swift in Sources */,
+				0B9173A8431DD98DF4603C0D /* HostMessages.swift in Sources */,
+				FCAB82CED0558B5670D361D2 /* HostMessagingBridge.swift in Sources */,
+				B7891EC8065D7070F4B2A88A /* HostOpus.swift in Sources */,
+				EB09084D0AFC24FE4B30AE7E /* HostRecords.swift in Sources */,
+				D7803B809C2FEF4D754B6CE5 /* HostSelfTest.swift in Sources */,
+				7733C1CDC146C126C5A4EEF3 /* HostSimTelemetry.swift in Sources */,
+				40A36405378BE9AAFC293562 /* HostStore.swift in Sources */,
+				9E8AB3D2359D00D14C3C86D2 /* HostTheme.swift in Sources */,
+				CFB40F437BDCABADDCA0A482 /* MessageIntents.swift in Sources */,
+				9BA4839B9ABB9AABD0B73341 /* PocketAwakeViewController.swift in Sources */,
+				80C013463E3739BCEF7EA642 /* RootTabController.swift in Sources */,
+				1A3305F0FFF311A04017C761 /* SceneDelegate.swift in Sources */,
+				339EAAE369B8A02DADD81345 /* ShortcutsWizardViewController.swift in Sources */,
+				56088CC2C66FDD40A40D1B73 /* SimTelemetryViewController.swift in Sources */,
+				1A279BAECCD3587B1D788B6C /* VoipCallViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		54854D1F6F16F0242C3C3D82 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				02F7E3144A764E5794CADCA5 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DFEAE8CE773BF1235C6B817A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				40E2CDBCADA0CF32F244DD46 /* AppDelegate.swift in Sources */,
+				5C054F9A937CFEF2F513ED3B /* HomePairingViewController.swift in Sources */,
+				CC344F21A9AF75E80CA066D9 /* HostAudioEngine.swift in Sources */,
+				E1AF81D1C852CDCB4BC13B9B /* HostBenchmark.swift in Sources */,
+				85DD4EFB507B2D58AC00271C /* HostBlePeripheral.swift in Sources */,
+				3C01059909B33551F4031053 /* HostCallBridge.swift in Sources */,
+				FAB550AE15922C6280E38A1D /* HostContacts.swift in Sources */,
+				471B341777A3223CA20C1688 /* HostCrypto.swift in Sources */,
+				BD2E1C4A4F4143F0829535A2 /* HostHandshake.swift in Sources */,
+				829EF13994F1EB1CCDEDF86E /* HostHub.swift in Sources */,
+				04B05FDF2BAD886BE539586B /* HostIdentity.swift in Sources */,
+				3ED04221F65952F5CBA13068 /* HostLanServer.swift in Sources */,
+				63601DC48346D48BB743F17A /* HostMessages.swift in Sources */,
+				7411855669C0468CA8C3A95F /* HostMessagingBridge.swift in Sources */,
+				B3B6F3A90B6EB588C15FA62D /* HostOpus.swift in Sources */,
+				EF94FB95F56834B4B81BCA37 /* HostRecords.swift in Sources */,
+				2375ED034AEE1A8A72C60633 /* HostSelfTest.swift in Sources */,
+				9DE1F4584DB90125522DA64C /* HostSimTelemetry.swift in Sources */,
+				87C10DB6AA7760369124D98D /* HostStore.swift in Sources */,
+				C3C679F415F4015B9A3FA85F /* HostTheme.swift in Sources */,
+				F2E4C53B860E23AAEFC0E796 /* MessageIntents.swift in Sources */,
+				C84755C16F88B295DCFA81DA /* PocketAwakeViewController.swift in Sources */,
+				C9654301A192BC825F5E618E /* RootTabController.swift in Sources */,
+				1418C23E363FBEAA086CA54C /* SceneDelegate.swift in Sources */,
+				FD76B1AC564B86A8C4F449C7 /* ShortcutsWizardViewController.swift in Sources */,
+				A19CF1617C6E7171548B6DCF /* SimTelemetryViewController.swift in Sources */,
+				EC7F26193CE9F0E63A9FA034 /* VoipCallViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		312FAE97EE6CC92021011149 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB47303A86FFB098F08CDF96 /* COpus */;
+			targetProxy = 865926DFE4FBA6349278C455 /* PBXContainerItemProxy */;
+		};
+		76AB0454C29B06BEF76AEB70 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB47303A86FFB098F08CDF96 /* COpus */;
+			targetProxy = 8484341ECC8F8C665FDCECF8 /* PBXContainerItemProxy */;
+		};
+		8A7016A12D31D6DDB56C25E8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 332BBE64BEF9EE61C04AD348 /* TetherHostShare */;
+			targetProxy = 00B08B25FD942405618FD8F9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		3772209E1FCAD87F4E121265 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				738087638F51799CC7C9CC0E /* en */,
+				16CFF8C0DD9DC5586CFF6A58 /* fa */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		E0612523A9B28A312DE40456 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				1C3242BCD6FD0E9372F33BD4 /* en */,
+				33FAF7971B9AE047083AB1ED /* fa */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		FF68B993723D794C6D4F1AE0 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7682D017823D8A249A6BC632 /* en */,
+				5E4C77A3B58F2A8A9873412A /* fa */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		1CCC9194F2A11A9ED4FFE944 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_WARN_DOCUMENTATION_COMMENTS = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"HAVE_CONFIG_H=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/config",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/include",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/celt",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/silk",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/silk/float",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/src",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.tether.COpus;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2BA091F3A353704F3A830DA9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/include",
+				);
+				INFOPLIST_FILE = TetherHost/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(TETHER_HOST_MIN_OS)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TETHER_HOST_BUNDLE_ID)";
+				PRODUCT_NAME = TetherHost;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "COpusShim/TetherHost-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		37273438459F3C948B3D5626 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/include",
+				);
+				INFOPLIST_FILE = TetherHost/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(TETHER_HOST_MIN_OS)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TETHER_HOST_BUNDLE_ID)";
+				PRODUCT_NAME = TetherHost;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "COpusShim/TetherHost-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3C42AA754A855435BD6BC06A /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TetherHostShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(TETHER_HOST_MIN_OS)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TETHER_HOST_BUNDLE_ID).share";
+				PRODUCT_NAME = TetherHostShare;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A493986CF1B0D9459CE5969D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/include",
+				);
+				INFOPLIST_FILE = TetherHost/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(TETHER_HOST_MIN_OS)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TETHER_HOST_BUNDLE_ID)";
+				PRODUCT_NAME = TetherHost;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "COpusShim/TetherHost-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A7D50C99E2570D51E77681D5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_WARN_DOCUMENTATION_COMMENTS = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"HAVE_CONFIG_H=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/config",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/include",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/celt",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/silk",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/silk/float",
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/src",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.tether.COpus;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A84165CA99E52F0E47B509B5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1030799;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.3.7;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F0CEDD9D3833808E0595688E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1030799;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.3.7;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F23447C073D265980B35A8DA /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../ios/TetherCore/Sources/COpus/include",
+				);
+				INFOPLIST_FILE = TetherHost/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(TETHER_HOST_MIN_OS)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TETHER_HOST_BUNDLE_ID)";
+				PRODUCT_NAME = TetherHost;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "COpusShim/TetherHost-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F24C08CED4FAB7775D75DD33 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 007E50CD3508782C88FCEE51 /* TetherHost.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TetherHostShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(TETHER_HOST_MIN_OS)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TETHER_HOST_BUNDLE_ID).share";
+				PRODUCT_NAME = TetherHostShare;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0B2ECCF891A259FB5BE300E3 /* Build configuration list for PBXNativeTarget "COpus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7D50C99E2570D51E77681D5 /* Debug */,
+				1CCC9194F2A11A9ED4FFE944 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		0C3FBC64253F8DB97F066DC9 /* Build configuration list for PBXProject "TetherHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A84165CA99E52F0E47B509B5 /* Debug */,
+				F0CEDD9D3833808E0595688E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3479495F2FD51A7E9456987F /* Build configuration list for PBXNativeTarget "TetherHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A493986CF1B0D9459CE5969D /* Debug */,
+				F23447C073D265980B35A8DA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9725838C6CA096B4431BEFA5 /* Build configuration list for PBXNativeTarget "TetherHostSingleID" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				37273438459F3C948B3D5626 /* Debug */,
+				2BA091F3A353704F3A830DA9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A883B46E8FF974BBF5D7CB75 /* Build configuration list for PBXNativeTarget "TetherHostShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F24C08CED4FAB7775D75DD33 /* Debug */,
+				3C42AA754A855435BD6BC06A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 09007656B8424787AFE7B75E /* Project object */;
+}

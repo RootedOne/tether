@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "Tether Host";
+"NSBluetoothAlwaysUsageDescription" = "Tether Host advertises a Bluetooth LE peripheral so your paired Tether client can sync messages, telemetry, and call audio.";
+"NSBluetoothPeripheralUsageDescription" = "Tether Host advertises a Bluetooth LE peripheral so your paired Tether client can sync messages, telemetry, and call audio.";
+"NSContactsUsageDescription" = "Tether Host syncs contacts with your paired Tether client when you request a contact sync.";
+"NSLocalNetworkUsageDescription" = "Tether Host opens a temporary local Wi-Fi or hotspot transfer channel for fast bulk sync with your paired Tether client.";
+"NSMicrophoneUsageDescription" = "Tether Host captures microphone audio during bridged VoIP calls.";

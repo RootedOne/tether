@@ -1,0 +1,3 @@
+// Copy this file to Local.xcconfig (gitignored) and set your signing team and bundle ID.
+TETHER_HOST_TEAM_ID = ABCDE12345
+TETHER_HOST_BUNDLE_ID = com.example.tether.host

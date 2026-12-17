@@ -29,6 +29,8 @@ ios/.idea/
 
 # Local configuration (copy the .example files; see docs/BUILD.md)
 ios/Config/Local.xcconfig
+ios-host/Config/Local.xcconfig
+ios-host/build*/
 tools/local.env
 
 tools/private-patterns.txt

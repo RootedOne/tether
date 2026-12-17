@@ -1,0 +1,171 @@
+# XcodeGen spec for TetherHost (non-jailbroken iOS 12.0–27.x SIM-Host)
+# Generate with: cd ios-host && xcodegen generate --quiet
+name: TetherHost
+options:
+  bundleIdPrefix: com.example.tether
+  deploymentTarget:
+    iOS: "12.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.3.7"
+    CURRENT_PROJECT_VERSION: "1030799"
+    ARCHS: arm64
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_ENTITLEMENTS: ""
+    SUPPORTS_MACCATALYST: NO
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  COpus:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: ../ios/TetherCore/Sources/COpus/celt
+        includes:
+          - "**/*.c"
+          - "**/*.h"
+      - path: ../ios/TetherCore/Sources/COpus/silk
+        includes:
+          - "**/*.c"
+          - "**/*.h"
+      - path: ../ios/TetherCore/Sources/COpus/src
+        includes:
+          - "**/*.c"
+          - "**/*.h"
+      - path: ../ios/TetherCore/Sources/COpus/include
+        includes:
+          - "**/*.h"
+    settings:
+      base:
+        IPHONEOS_DEPLOYMENT_TARGET: "12.0"
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "HAVE_CONFIG_H=1"
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/config"
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/include"
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/celt"
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/silk"
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/silk/float"
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/src"
+        CLANG_WARN_DOCUMENTATION_COMMENTS: NO
+        GCC_WARN_64_TO_32_BIT_CONVERSION: NO
+        SKIP_INSTALL: YES
+
+  TetherHostSingleID:
+    type: application
+    platform: iOS
+    sources:
+      - path: TetherHostCore
+      - path: TetherHost
+        excludes:
+          - "Resources/Info.plist"
+    dependencies:
+      - target: COpus
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreTelephony.framework
+      - sdk: Contacts.framework
+      - sdk: CallKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: MessageUI.framework
+      - sdk: Security.framework
+      - sdk: CoreImage.framework
+      - sdk: CryptoKit.framework
+        weak: true
+      - sdk: AppIntents.framework
+        weak: true
+    configFiles:
+      Debug: Config/TetherHost.xcconfig
+      Release: Config/TetherHost.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: TetherHost
+        PRODUCT_BUNDLE_IDENTIFIER: $(TETHER_HOST_BUNDLE_ID)
+        IPHONEOS_DEPLOYMENT_TARGET: $(TETHER_HOST_MIN_OS)
+        INFOPLIST_FILE: TetherHost/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_OBJC_BRIDGING_HEADER: COpusShim/TetherHost-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/include"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: ""
+
+  TetherHost:
+    type: application
+    platform: iOS
+    sources:
+      - path: TetherHostCore
+      - path: TetherHost
+        excludes:
+          - "Resources/Info.plist"
+    dependencies:
+      - target: COpus
+      - target: TetherHostShare
+        embed: true
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreTelephony.framework
+      - sdk: Contacts.framework
+      - sdk: CallKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: MessageUI.framework
+      - sdk: Security.framework
+      - sdk: CoreImage.framework
+      - sdk: CryptoKit.framework
+        weak: true
+      - sdk: AppIntents.framework
+        weak: true
+    configFiles:
+      Debug: Config/TetherHost.xcconfig
+      Release: Config/TetherHost.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: TetherHost
+        PRODUCT_BUNDLE_IDENTIFIER: $(TETHER_HOST_BUNDLE_ID)
+        IPHONEOS_DEPLOYMENT_TARGET: $(TETHER_HOST_MIN_OS)
+        INFOPLIST_FILE: TetherHost/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_OBJC_BRIDGING_HEADER: COpusShim/TetherHost-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../ios/TetherCore/Sources/COpus/include"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: ""
+
+  TetherHostShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TetherHostShare
+        excludes:
+          - "Info.plist"
+    configFiles:
+      Debug: Config/TetherHost.xcconfig
+      Release: Config/TetherHost.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: TetherHostShare
+        PRODUCT_BUNDLE_IDENTIFIER: $(TETHER_HOST_BUNDLE_ID).share
+        IPHONEOS_DEPLOYMENT_TARGET: $(TETHER_HOST_MIN_OS)
+        INFOPLIST_FILE: TetherHostShare/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: ""
+
+schemes:
+  TetherHost-SingleID:
+    build:
+      targets:
+        TetherHostSingleID: all
+    run:
+      config: Debug
+  TetherHost:
+    build:
+      targets:
+        TetherHost: all
+    run:
+      config: Debug
