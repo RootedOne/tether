@@ -15,6 +15,7 @@ public enum HostBenchmark {
         let lan_59batch_xfer_ms: Double
         let lan_rst_fallback_ms: Double
         let opus_1000frames_ms: Double
+        let clipboard_parse_dedup_1000_ms: Double
         let resident_memory_mb: Double
         let startup_to_bench_ms: Double
     }
@@ -28,6 +29,7 @@ public enum HostBenchmark {
         let gcmLegacyMbS = benchAESGCM(forceLegacy: true, blocks: 32, blockSize: 16384)
         let (lanTotalMs, lanXferMs, lanMbS, lanRstMs) = benchLan59Batch()
         let opusMs = benchOpus1000Frames()
+        let clipboardMs = benchClipboardParseDedup1000()
         let memMb = currentResidentMemoryMB()
 
         HostCrypto.forceLegacyCrypto = false
@@ -42,6 +44,7 @@ public enum HostBenchmark {
             lan_59batch_xfer_ms: round2(lanXferMs),
             lan_rst_fallback_ms: round2(lanRstMs),
             opus_1000frames_ms: round2(opusMs),
+            clipboard_parse_dedup_1000_ms: round2(clipboardMs),
             resident_memory_mb: round2(memMb),
             startup_to_bench_ms: round2(startupMs)
         )
@@ -223,6 +226,29 @@ public enum HostBenchmark {
         for _ in 0..<1000 {
             let pkt = enc.encode(pcm)
             _ = dec.decode(pkt)
+        }
+        return (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+    }
+
+    private static func benchClipboardParseDedup1000() -> Double {
+        let dedup = HostIngestDeduplicator(windowSeconds: 60.0)
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let baseNow = Date(timeIntervalSince1970: 1_763_800_000)
+        for i in 0..<1000 {
+            let sample: String
+            switch i % 4 {
+            case 0:
+                sample = "TETHER_INBOUND_V1\n+989120001122\nبانک نمونه\nکد تایید: \(100000 + i)"
+            case 1:
+                sample = "+15550199\nVerification code: \(200000 + i)"
+            case 2:
+                sample = "{\"sender\":\"user\(i)@example.com\",\"body\":\"رمز پویا: \(300000 + i)\",\"isIMessage\":true}"
+            default:
+                sample = "پیام آزمایشی شماره \(i) 🚀"
+            }
+            if let parsed = HostClipboardParser.parse(sample) {
+                _ = dedup.shouldAccept(sender: parsed.payload.from, body: parsed.payload.body, now: baseNow)
+            }
         }
         return (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
     }

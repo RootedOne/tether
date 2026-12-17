@@ -196,8 +196,24 @@ public final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     public static func handleOpenURL(_ url: URL) -> Bool {
+        if url.scheme?.lowercased() == "tetherhost" {
+            let host = url.host?.lowercased() ?? ""
+            let path = url.path.lowercased()
+            if host == "ingest-clipboard" || path == "/ingest-clipboard" || path == "ingest-clipboard" {
+                let raw = UIPasteboard.general.string ?? ""
+                let res = sharedHub.ingestClipboardText(raw)
+                if res.hasMarker {
+                    UIPasteboard.general.string = ""
+                }
+                return true
+            }
+        }
+        if let resume = HostResumeEvent.parse(url) {
+            sharedMessaging.handleResume(resume)
+            return true
+        }
         if let payload = HostIngestURLParser.parse(url) {
-            sharedHub.ingestExternalMessage(payload)
+            _ = sharedHub.ingestExternalMessage(payload)
             return true
         }
         return false

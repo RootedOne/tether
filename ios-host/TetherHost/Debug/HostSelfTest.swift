@@ -44,7 +44,10 @@ public enum HostSelfTest {
             ("10_schedule_store_ingest", suite10ScheduleStoreIngest),
             ("11_ble_service_and_queue", suite11BleServiceAndQueue),
             ("12_hub_protocol_smoke", suite12HubSmoke),
-            ("13_uikit_ltr_rtl_layout", suite13UIKitLayout)
+            ("13_uikit_ltr_rtl_layout", suite13UIKitLayout),
+            ("14_clipboard_ingest_formats_and_dedup", suite14ClipboardIngestAndDedup),
+            ("15_outbound_tethersend_envelope_and_resume", suite15OutboundTetherSendAndResume),
+            ("16_ios15_shortcuts_wizard_en_fa_render", suite16iOS15ShortcutsWizardRender)
         ]
 
         var passed = 0
@@ -785,6 +788,170 @@ public enum HostSelfTest {
                 vc.view.setNeedsLayout()
                 vc.view.layoutIfNeeded()
                 try expect(vc.view.bounds.width == 375 && vc.view.bounds.height == 667, "invalid bounds for \(type(of: vc))")
+            }
+        }
+    }
+
+    // MARK: - Suite 14: Clipboard Ingest Formats (A1/A2/B/C) + Outbound Rejection + 60 s FNV-1a Dedup + Hub Push
+
+    private static func suite14ClipboardIngestAndDedup() throws {
+        // Outbound envelope must NEVER be self-ingested
+        let outEnv = HostOutboundEnvelope(to: "+15550199", body: "Hello outbound").encoded()
+        try expect(HostClipboardParser.parse(outEnv) == nil, "outbound marker must be rejected")
+        try expect(HostClipboardParser.parse("   \n\t  ") == nil, "whitespace must be rejected")
+
+        // Format A1: Wizard Recommended Marker with Persian OTP + newlines + emojis
+        let a1Raw = "TETHER_INBOUND_V1\n+989120001122\nبانک نمونه 🏦\nکد تایید شما: ۵۳۲۱۸\nمعتبر ۲ دقیقه"
+        guard let a1 = HostClipboardParser.parse(a1Raw) else { throw Failure(detail: "Format A1 parse failed") }
+        try expect(a1.hasMarker, "A1 must set hasMarker=true")
+        try expect(a1.payload.from == "+989120001122", "A1 sender mismatch")
+        try expect(a1.payload.body == "بانک نمونه 🏦\nکد تایید شما: ۵۳۲۱۸\nمعتبر ۲ دقیقه", "A1 multiline Persian body mismatch")
+
+        // Format A2: Implicit sender header (phone, email, From:)
+        guard let a2Phone = HostClipboardParser.parse("+15550142\nOTP: 482913") else { throw Failure(detail: "A2 phone failed") }
+        try expect(!a2Phone.hasMarker && a2Phone.payload.from == "+15550142" && a2Phone.payload.body == "OTP: 482913", "A2 phone mismatch")
+
+        guard let a2Email = HostClipboardParser.parse("alice@example.com\nSee you soon 👋") else { throw Failure(detail: "A2 email failed") }
+        try expect(a2Email.payload.from == "alice@example.com" && a2Email.payload.isIMessage && a2Email.payload.body == "See you soon 👋", "A2 email mismatch")
+
+        guard let a2From = HostClipboardParser.parse("From: BankAlert\nCode: 7741") else { throw Failure(detail: "A2 From failed") }
+        try expect(a2From.payload.from == "BankAlert" && a2From.payload.body == "Code: 7741", "A2 From mismatch")
+
+        // Format B: JSON
+        let bRaw = #"{"sender":"bob@example.com","body":"رمز پویا: ۸۲۷۱۶۳ 🔐","isIMessage":true}"#
+        guard let bRes = HostClipboardParser.parse(bRaw) else { throw Failure(detail: "Format B JSON failed") }
+        try expect(bRes.hasMarker && bRes.payload.from == "bob@example.com" && bRes.payload.isIMessage && bRes.payload.body == "رمز پویا: ۸۲۷۱۶۳ 🔐", "Format B mismatch")
+
+        // Format C: Raw manual copy from Apple Messages
+        let cRaw = "کد ورود شما: ٠١٢-٣٤٥\nخط دوم 🚀"
+        guard let cRes = HostClipboardParser.parse(cRaw) else { throw Failure(detail: "Format C failed") }
+        try expect(!cRes.hasMarker && cRes.payload.from == "Clipboard" && cRes.payload.body == cRaw, "Format C mismatch")
+
+        // 60-second FNV-1a 64-bit deduplicator
+        let dedup = HostIngestDeduplicator(windowSeconds: 60.0)
+        let t0 = Date(timeIntervalSince1970: 1_763_800_000)
+        try expect(dedup.shouldAccept(sender: "+15550142", body: "OTP 482913", now: t0), "first message must be accepted")
+        try expect(!dedup.shouldAccept(sender: "+15550142", body: "OTP 482913", now: t0.addingTimeInterval(30)), "duplicate within 60 s must be rejected")
+        try expect(dedup.shouldAccept(sender: "+15550142", body: "OTP 482913", now: t0.addingTimeInterval(61)), "same message after 61 s must be accepted")
+
+        // HostHub.ingestClipboardText pushes sms.new + sms.batch + sms.unread and deduplicates repeat
+        let tmpFile = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tether-clip-\(UUID().uuidString).enc")
+        defer { try? FileManager.default.removeItem(at: tmpFile) }
+        let hub = HostHub(
+            identity: HostIdentity(serviceName: "app.tether.host.selftest.clip"),
+            store: HostStore(fileURL: tmpFile, keyTag: "app.tether.host.selftest.clipkey")
+        )
+        var pushedTypes: [String] = []
+        hub.onPushControlObserver = { data, _, _ in
+            if let hdr = try? HostControl.header(data) { pushedTypes.append(hdr.t) }
+        }
+
+        let r1 = hub.ingestClipboardText(a1Raw, now: t0)
+        guard case .ingested(let sms1) = r1.outcome else { throw Failure(detail: "expected ingested") }
+        try expect(r1.hasMarker && sms1.addr == "+989120001122", "hub clipboard ingest mismatch")
+        try expect(pushedTypes.contains(HostMsgType.smsNew), "missing sms.new push")
+        try expect(pushedTypes.contains(HostMsgType.smsBatch), "missing sms.batch push")
+        try expect(pushedTypes.contains(HostMsgType.smsUnread), "missing sms.unread push")
+
+        pushedTypes.removeAll()
+        let r2 = hub.ingestClipboardText(a1Raw, now: t0.addingTimeInterval(15))
+        try expect(r2.outcome == .duplicate && pushedTypes.isEmpty, "duplicate within 60 s must not re-push")
+
+        let r3 = hub.ingestClipboardText(outEnv, now: t0.addingTimeInterval(20))
+        try expect(r3.outcome == .ignored, "outbound envelope must return .ignored")
+    }
+
+    // MARK: - Suite 15: Outbound TetherSend Envelope + Resume Parsing + Completion Push
+
+    private static func suite15OutboundTetherSendAndResume() throws {
+        let orig = HostOutboundEnvelope(to: "+989120001122", body: "سلام دنیا 🌍\nخط دوم متن خروجی")
+        let encoded = orig.encoded()
+        try expect(encoded.hasPrefix("TETHER_OUTBOUND_V1\n+989120001122\n"), "outbound envelope prefix mismatch")
+        let parsed = HostOutboundEnvelope.parse(encoded)
+        try expect(parsed == orig, "outbound envelope roundtrip mismatch")
+
+        guard let shortcutURL = HostOutboundEnvelope.shortcutURL() else { throw Failure(detail: "nil shortcutURL") }
+        try expect(shortcutURL.absoluteString == "shortcuts://run-shortcut?name=TetherSend&input=clipboard",
+                   "shortcutURL mismatch: \(shortcutURL.absoluteString)")
+
+        let resumeURL = URL(string: "tetherhost://resume?status=sent&id=msg-42")!
+        guard let evt = HostResumeEvent.parse(resumeURL) else { throw Failure(detail: "resume URL parse failed") }
+        try expect(evt.status == .sent && evt.id == "msg-42", "resume event fields mismatch")
+
+        let resumeNoId = URL(string: "tetherhost://resume?status=cancelled")!
+        guard let evt2 = HostResumeEvent.parse(resumeNoId) else { throw Failure(detail: "resume cancelled failed") }
+        try expect(evt2.status == .cancelled && evt2.id == nil, "resume cancelled mismatch")
+
+        // Outbound completion updates store (box: 2) and pushes sms.batch
+        let tmpFile = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tether-out-\(UUID().uuidString).enc")
+        defer { try? FileManager.default.removeItem(at: tmpFile) }
+        let hub = HostHub(
+            identity: HostIdentity(serviceName: "app.tether.host.selftest.out"),
+            store: HostStore(fileURL: tmpFile, keyTag: "app.tether.host.selftest.outkey")
+        )
+        var pushedTypes: [String] = []
+        hub.onPushControlObserver = { data, _, _ in
+            if let hdr = try? HostControl.header(data) { pushedTypes.append(hdr.t) }
+        }
+
+        let bridge = HostMessagingBridge()
+        bridge.hub = hub
+        var gotResult: HostSmsResult?
+        bridge.beginPendingShortcutForTesting(id: "msg-42", to: orig.to, body: orig.body, sub: 1) { res in
+            gotResult = res
+        }
+        bridge.handleResume(evt)
+
+        try expect(gotResult?.ok == true && gotResult?.state == "sent", "outbound resume completion mismatch")
+        let stored = hub.store.smsAfter(id: 0)
+        try expect(stored.count == 1 && stored[0].box == 2 && stored[0].addr == orig.to && stored[0].body == orig.body, "sent SMS not stored")
+        try expect(pushedTypes.contains(HostMsgType.smsBatch), "outbound resume must push sms.batch")
+    }
+
+    // MARK: - Suite 16: OS-Aware Shortcuts Wizard Render (iOS 15 & iOS 17+ across EN LTR & FA RTL)
+
+    private static func suite16iOS15ShortcutsWizardRender() throws {
+        try expect(ShortcutsWizardViewController.GuideMode.defaultMode(majorVersion: 15) == .ios15, "iOS 15 must default to .ios15")
+        try expect(ShortcutsWizardViewController.GuideMode.defaultMode(majorVersion: 16) == .ios15, "iOS 16 must default to .ios15")
+        try expect(ShortcutsWizardViewController.GuideMode.defaultMode(majorVersion: 17) == .ios17Plus, "iOS 17 must default to .ios17Plus")
+        try expect(ShortcutsWizardViewController.GuideMode.defaultMode(majorVersion: 27) == .ios17Plus, "iOS 27 must default to .ios17Plus")
+
+        let savedRaw = UserDefaults.standard.string(forKey: HostLanguage.defaultsKey)
+        defer {
+            if let savedRaw = savedRaw, let lang = HostLanguage(rawValue: savedRaw) {
+                HostLanguage.current = lang
+            } else {
+                HostLanguage.resetToDefault()
+            }
+        }
+
+        let tmpFile = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tether-wiz-\(UUID().uuidString).enc")
+        defer { try? FileManager.default.removeItem(at: tmpFile) }
+        let hub = HostHub(
+            identity: HostIdentity(serviceName: "app.tether.host.selftest.wiz"),
+            store: HostStore(fileURL: tmpFile, keyTag: "app.tether.host.selftest.wizkey")
+        )
+
+        let langs: [(HostLanguage, UISemanticContentAttribute)] = [(.en, .forceLeftToRight), (.fa, .forceRightToLeft)]
+        let modes: [ShortcutsWizardViewController.GuideMode] = [.ios15, .ios17Plus]
+
+        for (lang, attr) in langs {
+            HostLanguage.current = lang
+            for mode in modes {
+                let vc = ShortcutsWizardViewController(hub: hub, initialMode: mode)
+                vc.view.semanticContentAttribute = attr
+                vc.view.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
+                vc.loadViewIfNeeded()
+                vc.view.setNeedsLayout()
+                vc.view.layoutIfNeeded()
+                try expect(vc.view.bounds.width == 375 && vc.view.bounds.height == 667, "wizard bounds mismatch")
+                let text = vc.renderedStepTextSummary
+                try expect(!text.isEmpty, "wizard step summary empty")
+                if mode == .ios15 {
+                    try expect(text.contains("ingest-clipboard"), "iOS 15 guide (\(lang.rawValue)) missing ingest-clipboard")
+                    try expect(text.contains("resume?status=sent"), "iOS 15 guide (\(lang.rawValue)) missing resume?status=sent")
+                    try expect(text.contains("\" \""), "iOS 15 guide (\(lang.rawValue)) missing space trigger trick")
+                }
             }
         }
     }

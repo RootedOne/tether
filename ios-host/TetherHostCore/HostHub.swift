@@ -30,16 +30,25 @@ public final class HostHub {
         "x.tether.lan/1"
     ]
 
+    public enum ClipboardIngestOutcome: Equatable {
+        case ingested(HostSms)
+        case duplicate
+        case ignored
+    }
+
     public let identity: HostIdentity
     public let store: HostStore
     public let simEnumerator: SimEnumerator
     public let telemetryEngine: HostTelemetryEngine
     public let lanServer: HostLanServer
     public let ble: HostBlePeripheral
+    public let deduplicator: HostIngestDeduplicator
 
     public weak var platform: HostPlatformBridge?
     public var onStateChanged: (() -> Void)?
     public var onIngestedMessage: ((HostSms) -> Void)?
+    /// Optional observer invoked on every outbound control push (used by on-device self-tests).
+    public var onPushControlObserver: ((_ data: Data, _ priority: HostOutboundQueue.Priority, _ wakeFirst: Bool) -> Void)?
 
     private let lock = NSLock()
     private var negotiatedCaps: Set<String> = []
@@ -53,12 +62,14 @@ public final class HostHub {
                 store: HostStore = HostStore(),
                 simEnumerator: SimEnumerator? = nil,
                 telemetryEngine: HostTelemetryEngine = HostTelemetryEngine(),
-                lanServer: HostLanServer = HostLanServer()) {
+                lanServer: HostLanServer = HostLanServer(),
+                deduplicator: HostIngestDeduplicator = HostIngestDeduplicator()) {
         self.identity = identity
         self.store = store
         self.simEnumerator = simEnumerator ?? SimEnumerator(profiles: store.simProfiles())
         self.telemetryEngine = telemetryEngine
         self.lanServer = lanServer
+        self.deduplicator = deduplicator
         self.ble = HostBlePeripheral(identity: identity)
         self.ble.delegate = self
 
@@ -104,19 +115,60 @@ public final class HostHub {
         )
     }
 
-    /// Processes an incoming `tetherhost://ingest` or AppIntent message, persists it, and pushes `sms.new` to the paired client.
+    private func emitControl(_ data: Data, priority: HostOutboundQueue.Priority, wakeFirst: Bool = false) {
+        onPushControlObserver?(data, priority, wakeFirst)
+        if priority == .bulk, lanServer.trySendBulk(data) {
+            return
+        }
+        ble.sendControl(data, priority: priority, wakeFirst: wakeFirst)
+    }
+
+    /// Processes an incoming `tetherhost://ingest`, clipboard, or AppIntent message with 60 s FNV-1a deduplication,
+    /// persists it, and pushes `sms.new` (urgent+wake), `sms.batch` (bulk via LAN/BLE), and `sms.unread` (bulk via LAN/BLE).
     @discardableResult
-    public func ingestExternalMessage(_ payload: HostIngestPayload) -> HostSms {
+    public func ingestExternalMessage(_ payload: HostIngestPayload, now: Date = Date()) -> HostSms? {
         let prefix = payload.isIMessage ? "[iMessage] " : ""
         let attachSuffix = (payload.attachment?.isEmpty == false) ? " [attachment: \(payload.attachment!)]" : ""
         let fullBody = prefix + payload.body + attachSuffix
+        guard deduplicator.shouldAccept(sender: payload.from, body: fullBody, now: now) else {
+            return nil
+        }
         let sms = store.ingestSms(addr: payload.from, body: fullBody, box: 1, date: payload.timestampMs, read: false, sub: payload.sub)
-        if let data = try? HostControl.encode(HostMsgType.smsNew, HostSmsNew(item: sms)) {
-            ble.sendControl(data, priority: .urgent, wakeFirst: true)
+        if let newData = try? HostControl.encode(HostMsgType.smsNew, HostSmsNew(item: sms)) {
+            emitControl(newData, priority: .urgent, wakeFirst: true)
+        }
+        if let batchData = try? HostControl.encode(HostMsgType.smsBatch, HostSmsBatch(items: [sms], more: false)) {
+            emitControl(batchData, priority: .bulk, wakeFirst: false)
+        }
+        if let unreadData = try? HostControl.encode(HostMsgType.smsUnread, HostSmsUnread(ids: store.unreadSmsIds(), all: true)) {
+            emitControl(unreadData, priority: .bulk, wakeFirst: false)
         }
         onIngestedMessage?(sms)
         onStateChanged?()
         return sms
+    }
+
+    /// Parses clipboard text via `HostClipboardParser` and ingests it with 60 s FNV-1a deduplication.
+    @discardableResult
+    public func ingestClipboardText(_ rawText: String,
+                                    fallbackSender: String = "Clipboard",
+                                    now: Date = Date()) -> (outcome: ClipboardIngestOutcome, hasMarker: Bool) {
+        let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+        guard let parsed = HostClipboardParser.parse(rawText, fallbackSender: fallbackSender, nowMs: nowMs) else {
+            return (.ignored, false)
+        }
+        if let sms = ingestExternalMessage(parsed.payload, now: now) {
+            return (.ingested(sms), parsed.hasMarker)
+        }
+        return (.duplicate, parsed.hasMarker)
+    }
+
+    /// Pushes a confirmed sent SMS (`box: 2`) to the paired client via LAN/BLE.
+    public func pushSentSms(_ sms: HostSms) {
+        if let batchData = try? HostControl.encode(HostMsgType.smsBatch, HostSmsBatch(items: [sms], more: false)) {
+            emitControl(batchData, priority: .bulk, wakeFirst: false)
+        }
+        onStateChanged?()
     }
 
     public func pushTelemetryNow(urgent: Bool = false) {

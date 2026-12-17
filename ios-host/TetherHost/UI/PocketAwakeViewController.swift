@@ -2,6 +2,9 @@ import UIKit
 
 /// OLED pocket keep-awake screen: disables idle timer, dims screen cleanly, and shows dim BLE + battery status (iOS 12–27).
 public final class PocketAwakeViewController: UIViewController {
+    public static private(set) var isActive: Bool = false
+    public static let reenterNotification = Notification.Name("app.tether.host.pocket.reenter")
+
     private let hub: HostHub
 
     private let normalContainer = UIView()
@@ -27,6 +30,7 @@ public final class PocketAwakeViewController: UIViewController {
     }
 
     deinit {
+        NotificationCenter.default.removeObserver(self)
         tickTimer?.invalidate()
         exitPocketMode()
     }
@@ -38,6 +42,18 @@ public final class PocketAwakeViewController: UIViewController {
         setupNormalUI()
         setupDimOverlay()
         updatePocketReadout()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleReenterNotification),
+            name: Self.reenterNotification,
+            object: nil
+        )
+    }
+
+    @objc private func handleReenterNotification() {
+        DispatchQueue.main.async { [weak self] in
+            self?.enterPocketMode()
+        }
     }
 
     public override func viewWillDisappear(_ animated: Bool) {
@@ -135,9 +151,11 @@ public final class PocketAwakeViewController: UIViewController {
     @objc private func enterPocketMode() {
         guard !isPocketActive else { return }
         isPocketActive = true
+        Self.isActive = true
         savedBrightness = UIScreen.main.brightness
         UIScreen.main.brightness = 0.05
         UIApplication.shared.isIdleTimerDisabled = true
+        UIDevice.current.isProximityMonitoringEnabled = true
         navigationController?.setNavigationBarHidden(true, animated: true)
         tabBarController?.tabBar.isHidden = true
         dimOverlay.isHidden = false
@@ -152,10 +170,12 @@ public final class PocketAwakeViewController: UIViewController {
     @objc private func exitPocketMode() {
         guard isPocketActive else { return }
         isPocketActive = false
+        Self.isActive = false
         tickTimer?.invalidate()
         tickTimer = nil
         UIScreen.main.brightness = savedBrightness
         UIApplication.shared.isIdleTimerDisabled = false
+        UIDevice.current.isProximityMonitoringEnabled = false
         dimOverlay.isHidden = true
         navigationController?.setNavigationBarHidden(false, animated: true)
         tabBarController?.tabBar.isHidden = false

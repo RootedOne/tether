@@ -121,6 +121,7 @@
 		67B9FA7A1AA527CB72F19C14 /* VAD.c in Sources */ = {isa = PBXBuildFile; fileRef = 9337292AB7E41B0CA313B080 /* VAD.c */; };
 		68AA780F87BE9B6E7FD76BE5 /* HomePairingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22181FAC44C51C2BE2744266 /* HomePairingViewController.swift */; };
 		6939F568748A9C133DE5E061 /* resampler_down2_3.c in Sources */ = {isa = PBXBuildFile; fileRef = 4151E81DAB2EC68FAE490E66 /* resampler_down2_3.c */; };
+		696921BD887CA9FF1E5D9AAC /* HostClipboardBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D3A1BCA2DCE8D7C95164E7 /* HostClipboardBridge.swift */; };
 		6AE7CC616A8422349ADEFA55 /* cpu_support.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 0B2BD7880D4C53AC556CA47E /* cpu_support.h */; };
 		6BF8E08390E2B1116D4CDF62 /* HostContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCD56E3E04CCA051C31993A /* HostContacts.swift */; };
 		6D3AC8F62D20EEC2E4AC88BB /* decode_pulses.c in Sources */ = {isa = PBXBuildFile; fileRef = 71EC2D24DF427165BB3E2F5D /* decode_pulses.c */; };
@@ -194,6 +195,7 @@
 		A2BFB3539E218DB5DCCE90BB /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 213039B39D83AA8DC4D2398F /* CoreBluetooth.framework */; };
 		A3666674E66948F4A58574FB /* macros.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 94515CB85A5ABD245029F9B1 /* macros.h */; };
 		A3C56B86E532FB2F51FF8DC1 /* debug.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = E9609196F5EEB7A164908C81 /* debug.h */; };
+		A3C5A2CD67EC3C51193C7F3C /* HostClipboardBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D3A1BCA2DCE8D7C95164E7 /* HostClipboardBridge.swift */; };
 		A653C7F64EA4AF3E59C0FB8E /* resampler_structs.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 9BA66A8F00A3DDE2EF4CE33B /* resampler_structs.h */; };
 		A6BAA7041DA740ED36F772B8 /* wrappers_FLP.c in Sources */ = {isa = PBXBuildFile; fileRef = A7E13B5058863272727FFD0F /* wrappers_FLP.c */; };
 		A771F7D3293E87966B589706 /* entdec.c in Sources */ = {isa = PBXBuildFile; fileRef = D1B2EBB22D11086A0F42D0A4 /* entdec.c */; };
@@ -454,6 +456,7 @@
 		2533A6CD9EA32BB9E4F8E1E7 /* SimTelemetryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimTelemetryViewController.swift; sourceTree = "<group>"; };
 		25BDDBC82E39726C6301D107 /* MessageIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
 		28C8A6200EF19C2F100233B0 /* opus_decoder.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = opus_decoder.c; sourceTree = "<group>"; };
+		29D3A1BCA2DCE8D7C95164E7 /* HostClipboardBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostClipboardBridge.swift; sourceTree = "<group>"; };
 		2BF6D9FB9BC30FDD232C2CF9 /* mdct.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mdct.c; sourceTree = "<group>"; };
 		2C0EF15425A8B32B14105A99 /* process_NLSFs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = process_NLSFs.c; sourceTree = "<group>"; };
 		2E490B6434000BE6B6D8C97D /* NLSF_unpack.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NLSF_unpack.c; sourceTree = "<group>"; };
@@ -984,6 +987,7 @@
 			isa = PBXGroup;
 			children = (
 				72D8D295FA5BC3B0883F31A9 /* HostBlePeripheral.swift */,
+				29D3A1BCA2DCE8D7C95164E7 /* HostClipboardBridge.swift */,
 				B70CAED162F6C42CB84FDDD6 /* HostCrypto.swift */,
 				C085DAACFD89657197C95844 /* HostHandshake.swift */,
 				7428F95989C7086005A931F6 /* HostHub.swift */,
@@ -1453,6 +1457,7 @@
 				FA4355337959075C9478021C /* HostBenchmark.swift in Sources */,
 				F75368871B89CCAED4A96D95 /* HostBlePeripheral.swift in Sources */,
 				9CEE3F3AE5B1F351360F3277 /* HostCallBridge.swift in Sources */,
+				A3C5A2CD67EC3C51193C7F3C /* HostClipboardBridge.swift in Sources */,
 				6BF8E08390E2B1116D4CDF62 /* HostContacts.swift in Sources */,
 				C6601A7DA8950A1FFCF48AD9 /* HostCrypto.swift in Sources */,
 				14163DC103094921E4E38645 /* HostHandshake.swift in Sources */,
@@ -1496,6 +1501,7 @@
 				E1AF81D1C852CDCB4BC13B9B /* HostBenchmark.swift in Sources */,
 				85DD4EFB507B2D58AC00271C /* HostBlePeripheral.swift in Sources */,
 				3C01059909B33551F4031053 /* HostCallBridge.swift in Sources */,
+				696921BD887CA9FF1E5D9AAC /* HostClipboardBridge.swift in Sources */,
 				FAB550AE15922C6280E38A1D /* HostContacts.swift in Sources */,
 				471B341777A3223CA20C1688 /* HostCrypto.swift in Sources */,
 				BD2E1C4A4F4143F0829535A2 /* HostHandshake.swift in Sources */,
