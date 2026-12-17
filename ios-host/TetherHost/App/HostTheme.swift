@@ -28,7 +28,7 @@ public enum HostTheme {
     }
 
     public static func localized(_ key: String) -> String {
-        NSLocalizedString(key, comment: "")
+        HostLanguage.localized(key)
     }
 
     public static func symbol(_ systemName: String, fallbackGlyph: String) -> UIImage? {

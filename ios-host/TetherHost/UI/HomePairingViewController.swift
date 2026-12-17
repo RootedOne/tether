@@ -15,10 +15,7 @@ public final class HomePairingViewController: UIViewController {
 
     private let qrCard = UIView()
     private let qrHeaderLabel = UILabel()
-    private let qrModeControl = UISegmentedControl(items: [
-        HostTheme.localized("home.qr.mode.link"),
-        HostTheme.localized("home.qr.mode.legacy")
-    ])
+    private let qrModeControl = UISegmentedControl()
     private let qrImageView = UIImageView()
     private let qrCodeLabel = UILabel()
     private let qrTtlLabel = UILabel()
@@ -29,6 +26,10 @@ public final class HomePairingViewController: UIViewController {
     private let pairedHeaderLabel = UILabel()
     private let pairedListLabel = UILabel()
     private let clearPairedButton = UIButton(type: .system)
+
+    private let languageCard = UIView()
+    private let languageHeaderLabel = UILabel()
+    private let languageControl = UISegmentedControl()
 
     private var activePairing: (code: HostPairingCode, expiresAt: Date)?
     private var ttlTimer: Timer?
@@ -50,6 +51,12 @@ public final class HomePairingViewController: UIViewController {
         super.viewDidLoad()
         title = HostTheme.localized("app.title")
         view.backgroundColor = HostTheme.background
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: HostTheme.localized("home.language.button"),
+            style: .plain,
+            target: self,
+            action: #selector(toggleLanguageTapped)
+        )
         setupUI()
         regenerateCode()
         refreshState()
@@ -88,6 +95,7 @@ public final class HomePairingViewController: UIViewController {
         buildStatusCard()
         buildQRCard()
         buildPairedCard()
+        buildLanguageCard()
     }
 
     private func styleCard(_ card: UIView) {
@@ -139,6 +147,9 @@ public final class HomePairingViewController: UIViewController {
         qrHeaderLabel.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
         qrHeaderLabel.textColor = HostTheme.label
 
+        qrModeControl.removeAllSegments()
+        qrModeControl.insertSegment(withTitle: HostTheme.localized("home.qr.mode.link"), at: 0, animated: false)
+        qrModeControl.insertSegment(withTitle: HostTheme.localized("home.qr.mode.legacy"), at: 1, animated: false)
         qrModeControl.selectedSegmentIndex = 0
         qrModeControl.tintColor = HostTheme.accent
         qrModeControl.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
@@ -226,6 +237,46 @@ public final class HomePairingViewController: UIViewController {
             inner.trailingAnchor.constraint(equalTo: pairedCard.trailingAnchor, constant: -14),
             inner.bottomAnchor.constraint(equalTo: pairedCard.bottomAnchor, constant: -14)
         ])
+    }
+
+    private func buildLanguageCard() {
+        styleCard(languageCard)
+        stack.addArrangedSubview(languageCard)
+
+        languageHeaderLabel.text = HostTheme.localized("home.language.section")
+        languageHeaderLabel.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        languageHeaderLabel.textColor = HostTheme.label
+
+        languageControl.removeAllSegments()
+        languageControl.insertSegment(withTitle: HostTheme.localized("home.language.en"), at: 0, animated: false)
+        languageControl.insertSegment(withTitle: HostTheme.localized("home.language.fa"), at: 1, animated: false)
+        languageControl.selectedSegmentIndex = (HostLanguage.current == .fa) ? 1 : 0
+        languageControl.tintColor = HostTheme.accent
+        languageControl.addTarget(self, action: #selector(languageSegmentChanged), for: .valueChanged)
+
+        let inner = UIStackView(arrangedSubviews: [languageHeaderLabel, languageControl])
+        inner.axis = .vertical
+        inner.spacing = 10
+        inner.translatesAutoresizingMaskIntoConstraints = false
+        languageCard.addSubview(inner)
+
+        NSLayoutConstraint.activate([
+            inner.topAnchor.constraint(equalTo: languageCard.topAnchor, constant: 14),
+            inner.leadingAnchor.constraint(equalTo: languageCard.leadingAnchor, constant: 14),
+            inner.trailingAnchor.constraint(equalTo: languageCard.trailingAnchor, constant: -14),
+            inner.bottomAnchor.constraint(equalTo: languageCard.bottomAnchor, constant: -14)
+        ])
+    }
+
+    @objc private func toggleLanguageTapped() {
+        let next: HostLanguage = (HostLanguage.current == .en) ? .fa : .en
+        AppDelegate.switchLanguage(to: next, selectedTab: 0)
+    }
+
+    @objc private func languageSegmentChanged() {
+        let target: HostLanguage = (languageControl.selectedSegmentIndex == 1) ? .fa : .en
+        guard target != HostLanguage.current else { return }
+        AppDelegate.switchLanguage(to: target, selectedTab: 0)
     }
 
     private func currentQRString() -> String {

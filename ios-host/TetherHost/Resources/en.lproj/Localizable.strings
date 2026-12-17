@@ -21,6 +21,10 @@
 "home.paired.section" = "Paired Clients";
 "home.paired.none" = "No paired client yet";
 "home.unpair.all" = "Clear Paired Clients";
+"home.language.section" = "Language";
+"home.language.en" = "English";
+"home.language.fa" = "فارسی";
+"home.language.button" = "فارسی";
 
 "sim.section.radios" = "SIM & Cellular Telemetry";
 "sim.section.device" = "Host Device";

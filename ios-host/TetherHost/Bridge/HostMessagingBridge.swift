@@ -45,7 +45,7 @@ public final class HostMessagingBridge: NSObject {
 
     public func sendSms(to: String, body: String, sub: Int?, completion: @escaping (HostSmsResult) -> Void) {
         DispatchQueue.main.async {
-            let queuedMsg = NSLocalizedString("sms.ios_queued", comment: "")
+            let queuedMsg = HostLanguage.localized("sms.ios_queued")
             guard MFMessageComposeViewController.canSendText(),
                   let presenter = self.presenter,
                   UIApplication.shared.applicationState == .active,

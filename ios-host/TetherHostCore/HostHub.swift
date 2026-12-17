@@ -221,7 +221,7 @@ public final class HostHub {
                     emit(HostMsgType.smsResult, result, re: hdr.id)
                 }
             } else {
-                let queuedMsg = NSLocalizedString("sms.ios_queued", comment: "")
+                let queuedMsg = HostLanguage.localized("sms.ios_queued")
                 _ = store.ingestSms(addr: req.to, body: req.body, box: 4, read: true, sub: req.sub)
                 emit(HostMsgType.smsResult, HostSmsResult(ok: true, state: "sent", err: queuedMsg), re: hdr.id)
             }
@@ -370,7 +370,7 @@ public final class HostHub {
             DispatchQueue.main.async {
                 UIPasteboard.general.string = req.code
             }
-            let msg = NSLocalizedString("ussd.ios_limitation", comment: "")
+            let msg = HostLanguage.localized("ussd.ios_limitation")
             let errText = msg.isEmpty || msg == "ussd.ios_limitation"
                 ? "Non-jailbroken iOS cannot run USSD codes in the background. The code was copied to the host clipboard—paste it in the Phone keypad."
                 : msg

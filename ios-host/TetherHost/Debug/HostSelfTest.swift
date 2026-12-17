@@ -723,9 +723,32 @@ public enum HostSelfTest {
         try expect(unschedRes?.items.isEmpty == true, "sms.unschedule failed")
     }
 
-    // MARK: - Suite 13: Offscreen UIKit Layout in LTR (en) & RTL (fa)
+    // MARK: - Suite 13: HostLanguage EN/FA Switching + Offscreen UIKit Layout in LTR (en) & RTL (fa)
 
     private static func suite13UIKitLayout() throws {
+        // Save and restore any pre-existing language preference
+        let savedRaw = UserDefaults.standard.string(forKey: HostLanguage.defaultsKey)
+        defer {
+            if let savedRaw = savedRaw, let lang = HostLanguage(rawValue: savedRaw) {
+                HostLanguage.current = lang
+            } else {
+                HostLanguage.resetToDefault()
+            }
+        }
+
+        HostLanguage.resetToDefault()
+        try expect(HostLanguage.current == .en, "HostLanguage must default to .en")
+        try expect(!HostLanguage.current.isRTL, "English must be LTR")
+        try expect(HostLanguage.localized("tab.home") == "Host", "en tab.home mismatch: \(HostLanguage.localized("tab.home"))")
+
+        HostLanguage.current = .fa
+        try expect(HostLanguage.current == .fa && HostLanguage.current.isRTL, "Persian must be RTL")
+        try expect(HostLanguage.localized("tab.home") == "میزبان", "fa tab.home mismatch: \(HostLanguage.localized("tab.home"))")
+
+        HostLanguage.current = .en
+        try expect(HostLanguage.current == .en && !HostLanguage.current.isRTL, "switching back to .en failed")
+        try expect(HostLanguage.localized("tab.home") == "Host", "en tab.home after restore mismatch")
+
         let tmpFile = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tether-ui-\(UUID().uuidString).enc")
         defer { try? FileManager.default.removeItem(at: tmpFile) }
         let hub = HostHub(
@@ -734,8 +757,9 @@ public enum HostSelfTest {
         )
         let callBridge = HostCallBridge()
 
-        let directions: [UISemanticContentAttribute] = [.forceLeftToRight, .forceRightToLeft]
-        for dir in directions {
+        let directions: [(HostLanguage, UISemanticContentAttribute)] = [(.en, .forceLeftToRight), (.fa, .forceRightToLeft)]
+        for (lang, dir) in directions {
+            HostLanguage.current = lang
             let vcs: [UIViewController] = [
                 HomePairingViewController(hub: hub),
                 SimTelemetryViewController(hub: hub),

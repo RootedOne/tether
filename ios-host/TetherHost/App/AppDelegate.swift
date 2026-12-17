@@ -18,8 +18,56 @@ public final class AppDelegate: UIResponder, UIApplicationDelegate {
     public static let launchTimestamp = CFAbsoluteTimeGetCurrent()
 
     private static var didWirePlatform = false
+    private static weak var activeWindow: UIWindow?
     #if DEBUG
     private static var didStartAutomation = false
+    #endif
+
+    public static func applySemanticDirection(for lang: HostLanguage, on window: UIWindow?) {
+        let attr: UISemanticContentAttribute = lang.isRTL ? .forceRightToLeft : .forceLeftToRight
+        UIView.appearance().semanticContentAttribute = attr
+        UINavigationBar.appearance().semanticContentAttribute = attr
+        UITabBar.appearance().semanticContentAttribute = attr
+        window?.semanticContentAttribute = attr
+    }
+
+    public static func switchLanguage(to lang: HostLanguage, selectedTab: Int = 0) {
+        HostLanguage.current = lang
+        applySemanticDirection(for: lang, on: activeWindow)
+        guard let win = activeWindow else { return }
+        let root = RootTabController(hub: sharedHub, callBridge: sharedCallBridge, initialTabIndex: selectedTab)
+        sharedMessaging.presenter = root
+        UIView.transition(with: win, duration: 0.2, options: .transitionCrossDissolve, animations: {
+            win.rootViewController = root
+        }, completion: nil)
+    }
+
+    #if DEBUG
+    private static func applyDebugLanguageOverrideIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        for (idx, arg) in args.enumerated() {
+            if arg == "-TetherHostLang", idx + 1 < args.count,
+               let lang = HostLanguage(rawValue: args[idx + 1].lowercased()) {
+                HostLanguage.setRuntimeOverride(lang)
+                return
+            }
+            if arg.hasPrefix("-TetherHostLang=") {
+                let raw = String(arg.dropFirst("-TetherHostLang=".count)).lowercased()
+                if let lang = HostLanguage(rawValue: raw) {
+                    HostLanguage.setRuntimeOverride(lang)
+                    return
+                }
+            }
+        }
+        if !HostLanguage.hasSavedPreference {
+            for (idx, arg) in args.enumerated() where arg == "-AppleLanguages" && idx + 1 < args.count {
+                if args[idx + 1].lowercased().contains("fa") {
+                    HostLanguage.setRuntimeOverride(.fa)
+                    return
+                }
+            }
+        }
+    }
     #endif
 
     public static func resolveLaunchMode() -> LaunchMode {
@@ -123,6 +171,11 @@ public final class AppDelegate: UIResponder, UIApplicationDelegate {
             return false
 
         case .normal(let initialTabIndex):
+            activeWindow = window
+            #if DEBUG
+            applyDebugLanguageOverrideIfRequested()
+            #endif
+            applySemanticDirection(for: HostLanguage.current, on: window)
             let root = RootTabController(hub: sharedHub, callBridge: sharedCallBridge, initialTabIndex: initialTabIndex)
             sharedMessaging.presenter = root
             window.rootViewController = root

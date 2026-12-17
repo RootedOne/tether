@@ -13,11 +13,13 @@
 		02F7E3144A764E5794CADCA5 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F262EEDF11E3A19E5FC5B1C /* ShareViewController.swift */; };
 		03BC26676FE150B40423F3EC /* mapping_matrix.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D598636BDE472280D6BDD48D /* mapping_matrix.h */; };
 		04346BB1151018E972C7226F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 7F71647D1C5A0452DE7455F7 /* LaunchScreen.storyboard */; };
+		04A1BA8F78DCAA8A53922A4B /* HostLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 141F6E033C3C958AF8E1D277 /* HostLanguage.swift */; };
 		04B05FDF2BAD886BE539586B /* HostIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */; };
 		05D641E02A18A7DF5576812E /* CallKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC6D8A9AD13EB38223701047 /* CallKit.framework */; };
 		06DD26AAD511D04C4AAC1743 /* HostLanServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFAF0FEA65D9022C08D9B602 /* HostLanServer.swift */; };
 		070C95881BE72FDE548D6D33 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FF68B993723D794C6D4F1AE0 /* InfoPlist.strings */; };
 		071E57964188CBEEA5F81ADE /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E42EA20D94379D8EA2E0DF43 /* CoreImage.framework */; };
+		0750B70CB5C9AE68D7466920 /* HostLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 141F6E033C3C958AF8E1D277 /* HostLanguage.swift */; };
 		08695EB282EF5E9129F1F043 /* static_modes_float.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = AE8E8C148109F1D753C584DB /* static_modes_float.h */; };
 		09322B62D6C38C9A0F1B0D3F /* HostIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */; };
 		09F0CC021BFA04DAD7880098 /* init_decoder.c in Sources */ = {isa = PBXBuildFile; fileRef = FFE8603FE7477F8BF127AEB8 /* init_decoder.c */; };
@@ -428,6 +430,7 @@
 		12C5ABBBA743309AA997FFED /* entenc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = entenc.c; sourceTree = "<group>"; };
 		12FFD1D350456B1B915D1E5B /* HostRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRecords.swift; sourceTree = "<group>"; };
 		13F416C6A3C9B6E93B56FC0D /* A2NLSF.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = A2NLSF.c; sourceTree = "<group>"; };
+		141F6E033C3C958AF8E1D277 /* HostLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostLanguage.swift; sourceTree = "<group>"; };
 		14CAD63C8FF2309973B60951 /* tables_other.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = tables_other.c; sourceTree = "<group>"; };
 		15FA2C397E83ADAE3B6D0F47 /* find_pred_coefs_FLP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = find_pred_coefs_FLP.c; sourceTree = "<group>"; };
 		16CFF8C0DD9DC5586CFF6A58 /* fa */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fa; path = fa.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -985,6 +988,7 @@
 				C085DAACFD89657197C95844 /* HostHandshake.swift */,
 				7428F95989C7086005A931F6 /* HostHub.swift */,
 				9ECA7C81E5B2A8719BD1FB79 /* HostIdentity.swift */,
+				141F6E033C3C958AF8E1D277 /* HostLanguage.swift */,
 				DFAF0FEA65D9022C08D9B602 /* HostLanServer.swift */,
 				F90DE874DA91B664C5C874C3 /* HostMessages.swift */,
 				81034C6A57F49239E11BA49A /* HostOpus.swift */,
@@ -1455,6 +1459,7 @@
 				B969CE711B390D28171B9683 /* HostHub.swift in Sources */,
 				09322B62D6C38C9A0F1B0D3F /* HostIdentity.swift in Sources */,
 				06DD26AAD511D04C4AAC1743 /* HostLanServer.swift in Sources */,
+				0750B70CB5C9AE68D7466920 /* HostLanguage.swift in Sources */,
 				0B9173A8431DD98DF4603C0D /* HostMessages.swift in Sources */,
 				FCAB82CED0558B5670D361D2 /* HostMessagingBridge.swift in Sources */,
 				B7891EC8065D7070F4B2A88A /* HostOpus.swift in Sources */,
@@ -1497,6 +1502,7 @@
 				829EF13994F1EB1CCDEDF86E /* HostHub.swift in Sources */,
 				04B05FDF2BAD886BE539586B /* HostIdentity.swift in Sources */,
 				3ED04221F65952F5CBA13068 /* HostLanServer.swift in Sources */,
+				04A1BA8F78DCAA8A53922A4B /* HostLanguage.swift in Sources */,
 				63601DC48346D48BB743F17A /* HostMessages.swift in Sources */,
 				7411855669C0468CA8C3A95F /* HostMessagingBridge.swift in Sources */,
 				B3B6F3A90B6EB588C15FA62D /* HostOpus.swift in Sources */,

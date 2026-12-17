@@ -1,4 +1,4 @@
-"CFBundleDisplayName" = "تتر هاست";
+"CFBundleDisplayName" = "Tether Host";
 "NSBluetoothAlwaysUsageDescription" = "تتر هاست از طریق بلوتوث کم‌مصرف به دستگاه تتر جفت‌شده متصل می‌شود تا پیامک‌ها، وضعیت سیم‌کارت و صدای تماس همگام شوند.";
 "NSBluetoothPeripheralUsageDescription" = "تتر هاست از طریق بلوتوث کم‌مصرف به دستگاه تتر جفت‌شده متصل می‌شود تا پیامک‌ها، وضعیت سیم‌کارت و صدای تماس همگام شوند.";
 "NSContactsUsageDescription" = "تتر هاست هنگام درخواست شما مخاطبین را با دستگاه تتر جفت‌شده همگام‌سازی می‌کند.";

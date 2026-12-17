@@ -21,6 +21,10 @@
 "home.paired.section" = "دستگاه‌های جفت‌شده";
 "home.paired.none" = "هنوز دستگاهی جفت نشده است";
 "home.unpair.all" = "حذف همه دستگاه‌های جفت‌شده";
+"home.language.section" = "زبان";
+"home.language.en" = "English";
+"home.language.fa" = "فارسی";
+"home.language.button" = "EN";
 
 "sim.section.radios" = "تله‌متری سیم‌کارت و شبکه";
 "sim.section.device" = "وضعیت دستگاه میزبان";
