@@ -116,6 +116,18 @@ phone, the Link screen and its switches, and "Call with" for `tel:` links in oth
 [docs/ANDROID-CLIENT.md](docs/ANDROID-CLIENT.md); its automatic tests run against a simulated Android phone, and a
 contributor uses it daily on two Samsung phones.
 
+### Using an iPhone as the SIM host (TetherHost)
+
+The standalone **iOS SIM host** (`ios-host/`, **TetherHost**) lets a second, non-jailbroken iPhone act as the SIM holder
+over the exact same `PROTOCOL.md` v1 BLE Peripheral link (`CBPeripheralManager` L2CAP + GATT fallback, `x.tether.telemetry/1`,
+and `x.tether.lan/1` encrypted local TCP bulk transfer). Built with pure UIKit and GCD, it targets genuine `arm64`
+iOS 12.0 through iOS 27.x (from an iPhone 6 on iOS 12.5.8 up to current iPhones, built with
+`ios-host/scripts/build-ios12.sh`), works with a Free Apple ID (`TetherHost-SingleID` single-App-ID scheme or full
+`TetherHost` with `TetherHostShare`, zero App Groups, zero private APIs), bridges incoming SMS and iMessage via Apple
+Shortcuts (`AppIntents` on iOS 16+ or `tetherhost://ingest` URLs on iOS 12–15) and outgoing texts via `Messages`,
+includes OLED **Pocket Awake Mode** to keep BLE responsive in a pocket or dock, and reuses `libopus` read-only for
+two-way BLE VoIP audio.
+
 ## How it fits together
 
 ```mermaid
